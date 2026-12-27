@@ -1,4 +1,4 @@
-// "Update Portfolio" step for experience: import your LinkedIn positions.
+// "Update Profile" step for experience: import your LinkedIn positions.
 // LinkedIn has no public API for profiles, and scraping it breaks its terms, so this reads LinkedIn's own data export:
 //   LinkedIn -> Settings & Privacy -> Data privacy -> Get a copy of your data -> choose "Positions" -> download,
 //   then put Positions.csv at content/linkedin/Positions.csv and commit it.

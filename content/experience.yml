@@ -1,5 +1,5 @@
 # Experience, transcribed from your LinkedIn positions. Newest first, shown top to bottom on the timeline.
-# To import from LinkedIn instead: put Positions.csv in content/linkedin/ and run "Update Portfolio" (scope "experience" or "all").
+# To import from LinkedIn instead: put Positions.csv in content/linkedin/ and run "Update Profile" (refresh "experience" or "both").
 # Fields: id, category, role, org, period, location (optional), points (optional).
 - id: openlake-mentor
   category: Work experience

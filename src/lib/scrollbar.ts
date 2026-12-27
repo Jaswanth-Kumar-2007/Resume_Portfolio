@@ -27,6 +27,7 @@ export function mountRail(rail: HTMLElement, thumb: HTMLElement, items: HTMLElem
     });
     const first = els[0] as HTMLElement;
     thumb.style.width = `${first.offsetWidth}px`; thumb.style.height = `${first.offsetHeight}px`;
+    thumb.style.left = `${first.offsetLeft}px`; thumb.style.top = `${first.offsetTop}px`;   // start exactly on the first icon
   };
   const pos = (i: number) => { const e = els[i] as HTMLElement; return vertical ? e.offsetTop : e.offsetLeft; };
   const fractional = (y: number) => {                                     // scroll offset → icon index (float)
@@ -40,7 +41,7 @@ export function mountRail(rail: HTMLElement, thumb: HTMLElement, items: HTMLElem
   const place = () => {
     if (!anchors.length) return;
     const f = fractional(scrollY), i0 = Math.min(els.length - 1, Math.floor(f)), i1 = Math.min(els.length - 1, i0 + 1), t = f - i0;
-    const p = pos(i0) + (pos(i1) - pos(i0)) * t;
+    const p = pos(i0) - pos(0) + (pos(i1) - pos(i0)) * t;
     thumb.style.transform = vertical ? `translateY(${p}px)` : `translateX(${p}px)`;
     els.forEach((e, i) => e.style.setProperty("--near", String(Math.max(0, 1 - Math.abs(i - f)).toFixed(2))));
     const near = Math.round(f);

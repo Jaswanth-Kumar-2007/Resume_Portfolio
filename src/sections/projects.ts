@@ -149,6 +149,6 @@ export function renderProjects(data: ProjectsData): void {
   root.replaceChildren(
     showcase(shown),
     h("ul", { class: "pgrid" }, ...shown.map(card)),
-    ...(data.generatedAt ? [h("p", { class: "muted fine" }, `Live repository status refreshed ${new Date(data.generatedAt).toLocaleDateString("en", { dateStyle: "medium" })} by the Update Portfolio workflow (last push, stars and archived state).`)] : []),
+    ...(data.generatedAt ? [h("p", { class: "muted fine" }, `Live repository status refreshed ${new Date(data.generatedAt).toLocaleDateString("en", { dateStyle: "medium" })} by the Update Profile workflow (last push, stars and archived state).`)] : []),
   );
 }

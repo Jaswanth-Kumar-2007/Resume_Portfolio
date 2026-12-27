@@ -1,0 +1,160 @@
+name: Update Profile
+
+# Updates your CGPA, resume link and skills, and refreshes projects and experience.
+# Manual only: GitHub → Actions → Update Profile → Run workflow. Blank fields change nothing.
+# (Blog posts have their own workflow: Update Blog.)
+on:
+  workflow_dispatch:
+    inputs:
+      cgpa:
+        description: "CGPA, e.g. 8.7 or 8.7 / 10 (empty = unchanged)"
+        required: false
+        default: ""
+      resume:
+        description: "Resume link: an https:// URL or Assets/<file>.pdf (empty = unchanged)"
+        required: false
+        default: ""
+      skill_group:
+        description: "Skill group to change, e.g. Languages (a new name creates a new group)"
+        required: false
+        default: ""
+      skills_add:
+        description: "Skills to add to that group, comma separated"
+        required: false
+        default: ""
+      skills_remove:
+        description: "Skills to remove from that group, comma separated"
+        required: false
+        default: ""
+      refresh:
+        description: "Also refresh"
+        type: choice
+        default: nothing
+        options:
+          - nothing      # only the profile fields above
+          - projects     # live GitHub status, stars and the contribution calendar
+          - experience   # import LinkedIn positions (content/linkedin/Positions.csv)
+          - both         # projects and experience
+      deploy:
+        description: "Deploy to Vercel after a successful build"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # only used to commit content/profile.yml and the generated content files
+
+concurrency:
+  group: update-profile
+  cancel-in-progress: false
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          if [ "$REFRESH" = "projects" ] || [ "$REFRESH" = "both" ]; then
+            if [ -z "$PORTFOLIO_GH_TOKEN" ]; then
+              echo "::warning::PORTFOLIO_GH_TOKEN is not set. Project status will still update, but the GitHub contribution calendar needs this token and will keep its previous value."
+            fi
+          fi
+          if [ "$DEPLOY" = "true" ]; then
+            missing=0
+            for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+              if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set (Settings > Secrets and variables > Actions)"; missing=1; fi
+            done
+            exit $missing
+          fi
+        env:
+          REFRESH: ${{ inputs.refresh }}
+          DEPLOY: ${{ inputs.deploy }}
+          PORTFOLIO_GH_TOKEN: ${{ secrets.PORTFOLIO_GH_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Form values go through environment variables (never pasted into the shell command), and the script validates them.
+      - name: Apply CGPA, resume link and skills
+        run: npm run content:profile
+        env:
+          CGPA: ${{ inputs.cgpa }}
+          RESUME: ${{ inputs.resume }}
+          SKILL_GROUP: ${{ inputs.skill_group }}
+          SKILLS_ADD: ${{ inputs.skills_add }}
+          SKILLS_REMOVE: ${{ inputs.skills_remove }}
+
+      # Projects: live status (last push, stars, archived) for the repos listed in content/projects.yml, account stats
+      # and the contribution calendar. The output file is only replaced after everything validated.
+      - name: Fetch live project status and contributions from GitHub
+        if: ${{ inputs.refresh == 'projects' || inputs.refresh == 'both' }}
+        run: npm run content:update
+        env:
+          GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GH_TOKEN || secrets.GITHUB_TOKEN }}
+
+      # Experience: LinkedIn has no public API, so this imports LinkedIn's own data export (content/linkedin/Positions.csv).
+      # With no file present it does nothing and says so. Roles you wrote in content/experience.yml always win.
+      - name: Import LinkedIn positions
+        if: ${{ inputs.refresh == 'experience' || inputs.refresh == 'both' }}
+        run: npm run content:linkedin
+
+      - name: Validate profile, experience, projects and blog content
+        run: npm run content:validate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      # `git status` (not `git diff`) so a file that is new to the repository is also detected.
+      - name: Commit changed content (only if something changed)
+        run: |
+          files="content/profile.yml content/live.generated.json content/linkedin.generated.json"
+          if [ -z "$(git status --porcelain -- $files)" ]; then
+            echo "No content changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add $files
+            git commit -m "content: update profile"
+            git pull --rebase --autostash
+            git push
+          fi
+
+      - name: Deploy to Vercel
+        if: ${{ inputs.deploy }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Update Profile"
+            echo "- refresh: \`${{ inputs.refresh }}\`"
+            echo "- deploy: \`${{ inputs.deploy }}\`"
+            echo "- result: \`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

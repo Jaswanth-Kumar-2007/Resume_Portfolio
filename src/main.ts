@@ -74,9 +74,9 @@ function hasWebGL(): boolean {
 if (hasWebGL()) {
   const start = () => {
     void import("./brain/brain")
-      .then((m) => {
+      .then(async (m) => {
         const lite = innerWidth < 720 || (navigator.hardwareConcurrency ?? 8) <= 2;
-        m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots, overlay: $("#hs-layer") });
+        await m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots, overlay: $("#hs-layer") });
         stage.classList.add("ready");
         hero.classList.add("has-hotspots");
       })

@@ -1,0 +1,122 @@
+name: Update Blog
+
+# Publishes blog posts. Manual only: GitHub → Actions → Update Blog → Run workflow.
+# Leave the form empty to republish the posts already in content/blog, or fill in the title (and the other fields)
+# to add a new post first. This workflow touches nothing except content/blog.
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "New post title (leave empty to just republish existing posts)"
+        required: false
+        default: ""
+      summary:
+        description: "One-sentence summary shown on the Writing cards"
+        required: false
+        default: ""
+      tags:
+        description: "Tags, comma separated (e.g. machine-learning, basics)"
+        required: false
+        default: ""
+      body:
+        description: "Post body in Markdown (type \\n for a line break; 80+ characters)"
+        required: false
+        default: ""
+      slug:
+        description: "Optional URL name (default: made from the title)"
+        required: false
+        default: ""
+      deploy:
+        description: "Deploy to Vercel after a successful build"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # only used to commit the new post
+
+concurrency:
+  group: update-blog
+  cancel-in-progress: false
+
+jobs:
+  blog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        if: ${{ inputs.deploy }}
+        run: |
+          missing=0
+          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!v}" ]; then echo "::error::Repository secret $v is not set (Settings > Secrets and variables > Actions)"; missing=1; fi
+          done
+          exit $missing
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Form values go through environment variables (never pasted into the shell command), and the script validates them.
+      - name: Add the new post (skipped when no title was typed)
+        run: npm run content:blog
+        env:
+          POST_TITLE: ${{ inputs.title }}
+          POST_SUMMARY: ${{ inputs.summary }}
+          POST_TAGS: ${{ inputs.tags }}
+          POST_BODY: ${{ inputs.body }}
+          POST_SLUG: ${{ inputs.slug }}
+
+      - name: Validate blog content
+        run: npm run content:validate
+
+      - name: Tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Commit the new post (only if there is one)
+        run: |
+          if [ -z "$(git status --porcelain -- content/blog)" ]; then
+            echo "No new post to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add content/blog
+            git commit -m "content: add blog post"
+            git pull --rebase --autostash
+            git push
+          fi
+
+      - name: Deploy to Vercel
+        if: ${{ inputs.deploy }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Summary
+        if: always()
+        env:
+          POST_TITLE: ${{ inputs.title }}
+        run: |
+          {
+            echo "### Update Blog"
+            echo "- new post: ${POST_TITLE:-none (republish only)}"
+            echo "- deploy: \`${{ inputs.deploy }}\`"
+            echo "- result: \`${{ job.status }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

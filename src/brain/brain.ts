@@ -16,137 +16,29 @@ function mulberry(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const hash3 = (x: number, y: number, z: number) => {
-  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1103515245);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-/** Smooth 3D value noise in [0, 1]. */
-function vnoise(x: number, y: number, z: number): number {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  const fx = x - xi, fy = y - yi, fz = z - zi;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
-  const l = (a: number, b: number, t: number) => a + (b - a) * t;
-  return l(
-    l(l(hash3(xi, yi, zi), hash3(xi + 1, yi, zi), u), l(hash3(xi, yi + 1, zi), hash3(xi + 1, yi + 1, zi), u), v),
-    l(l(hash3(xi, yi, zi + 1), hash3(xi + 1, yi, zi + 1), u), l(hash3(xi, yi + 1, zi + 1), hash3(xi + 1, yi + 1, zi + 1), u), v),
-    w,
-  );
-}
-
-/** 1 on a gyral crest, 0 at the bottom of a sulcus. Sulci are the thin contour lines of a domain-warped noise field,
- *  which winds like real cortical folding instead of forming regular bumps. */
-function gyrus(x: number, y: number, z: number): number {
-  // long winding bands (like real gyri) instead of blobs: a stripe phase bent by two octaves of noise
-  const w1 = vnoise(x * 1.3 + 41.3, y * 1.3 + 12.7, z * 1.3 + 25.1) - 0.5;
-  const w2 = vnoise(x * 2.7 + 7.7, y * 2.7 + 3.1, z * 2.7 + 8.4) - 0.5;
-  const w3 = vnoise(x * 0.8 + 3.3, y * 0.8 + 9.1, z * 0.8 + 1.9) - 0.5;
-  const dirMix = 0.5 + 0.9 * w3;                                  // the stripe direction drifts across the surface
-  const phase = 2.6 * (z * (0.55 + dirMix * 0.5) + y * (0.95 - dirMix * 0.45) + x * 0.35) + 3.4 * w1 + 1.6 * w2;
-  const t = phase - Math.floor(phase), d = Math.min(t, 1 - t);    // d: distance to the nearest sulcus (0 .. 0.5)
-  return 1 - Math.exp(-((d / 0.1) ** 2));
-}
-
-/* ---------- procedural brain ----------
- * Coordinates: x = left/right, y = up, z = front (+) to back (−). Two folded hemispheres built from UV spheres whose
- * axis runs front-to-back (so the grid lines read as a quad mesh seen from the side), a cerebellum with folia and a
- * brainstem. Everything is merged into one indexed geometry. */
-interface Raw { pos: number[]; uv: number[]; grid: number[]; fold: number[]; idx: number[] }
-
-function hemisphere(raw: Raw, side: 1 | -1, U: number, V: number): void {
-  const base = raw.pos.length / 3;
-  for (let j = 0; j <= V; j++) {
-    const th = (j / V) * Math.PI;
-    for (let i = 0; i <= U; i++) {
-      const ph = (i / U) * Math.PI * 2;
-      const dx = Math.sin(th) * Math.cos(ph), dy = Math.sin(th) * Math.sin(ph), dz = Math.cos(th);
-      const lateral = dx * side;                                                   // > 0: outer surface, < 0: medial wall
-      let y = dy * 0.8;
-      const z = dz * 1.34;
-      y *= 0.64 + 0.36 * smooth(-0.34, 0.34, y);                                    // flatter underside, blended so no crease forms at the equator
-      const zf = z / 1.34;
-      const taper = zf < -0.35 ? 1 - 0.22 * ((-zf - 0.35) / 0.65) : 1;             // narrowing occipital pole
-      const frontal = zf > 0.5 ? 1 - 0.1 * ((zf - 0.5) / 0.5) : 1;
-      const tb = Math.exp(-(((y + 0.36) / 0.27) ** 2 + ((z - 0.12) / 0.56) ** 2)); // temporal lobe bulge
-      const sylv = Math.exp(-(((y - (-0.08 - z * 0.16 + 0.14 * z * z)) / 0.09) ** 2)) * smooth(-0.7, -0.2, z) * smooth(1.0, 0.6, z); // lateral fissure
-      const px = (lateral > 0 ? lateral * 0.72 * (1 + 0.1 * tb) : lateral * 0.72 * 0.26) * taper * frontal;
-      const g = gyrus(Math.abs(px) * 1.35 + 0.31, y * 1.3 + 0.4, z * 1.12 + (side > 0 ? 0 : 3.7));
-      const wide = lateral > 0 ? 1 : 0.35;                                         // keep the medial wall calm
-      const k = (1 - 0.1 * (1 - g) * wide + 0.02 * g * wide) * (1 - 0.12 * sylv * Math.max(0, lateral));
-      const yy = (y - 0.15 * tb * (0.3 + 0.7 * smooth(0.25, -0.25, dy))) * k * taper * frontal;
-      raw.pos.push(side * (0.31 + px * k) , yy + 0.06, z * k);
-      raw.uv.push(i, j);
-      raw.grid.push(lateral > -0.15 ? 1 : 0);
-      raw.fold.push(g);
-    }
-  }
-  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
-    const a = base + j * (U + 1) + i, b = a + 1, c = a + (U + 1), d = c + 1;
-    if (side > 0) raw.idx.push(a, c, b, b, c, d); else raw.idx.push(a, b, c, b, d, c);
-  }
-}
-
-function cerebellum(raw: Raw, U: number, V: number): void {
-  const base = raw.pos.length / 3;
-  for (let j = 0; j <= V; j++) {
-    const th = (j / V) * Math.PI;
-    for (let i = 0; i <= U; i++) {
-      const ph = (i / U) * Math.PI * 2;
-      const dx = Math.sin(th) * Math.cos(ph), dy = Math.cos(th), dz = Math.sin(th) * Math.sin(ph);
-      const folia = 1 + 0.012 * Math.sin(dy * 44 + Math.sin(dx * 3) * 1.2);
-      raw.pos.push(dx * 0.4 * folia, dy * 0.17 * folia - 0.6, dz * 0.27 * folia - 0.9);
-      raw.uv.push(i, j); raw.grid.push(0); raw.fold.push(0.8 + 0.2 * Math.sin(dy * 44 + Math.sin(dx * 3) * 1.2));
-    }
-  }
-  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
-    const a = base + j * (U + 1) + i, b = a + 1, c = a + (U + 1), d = c + 1;
-    raw.idx.push(a, b, c, b, d, c);
-  }
-}
-
-function stem(raw: Raw, U: number, V: number): void {
-  const base = raw.pos.length / 3;
-  for (let j = 0; j <= V; j++) {
-    const t = j / V, rad = 0.075 - 0.025 * t;
-    const cx = 0, cy = -0.46 - t * 0.42, cz = -0.3 - t * 0.2;
-    for (let i = 0; i <= U; i++) {
-      const a = (i / U) * Math.PI * 2;
-      raw.pos.push(cx + Math.cos(a) * rad * 1.05, cy, cz + Math.sin(a) * rad);
-      raw.uv.push(i, j); raw.grid.push(0); raw.fold.push(1);
-    }
-  }
-  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
-    const a = base + j * (U + 1) + i, b = a + 1, c = a + (U + 1), d = c + 1;
-    raw.idx.push(a, c, b, b, c, d);
-  }
-}
-
+/* ---------- the model ----------
+ * A real brain: public/Assets/brain.bin, built by tools/build-brain-model.mjs from the CC0 "Brain and Skull" model
+ * (https://opengameart.org/content/brain-and-skull, made over MRI data), subdivided and packed. Coordinates:
+ * x = left/right, y = up, z = front (+) to back (−). */
 export interface BrainMesh { geometry: BufferGeometry; surface: Float32Array; surfaceCount: number }
 
-export function buildBrainMesh(lite: boolean): BrainMesh {
-  const raw: Raw = { pos: [], uv: [], grid: [], fold: [], idx: [] };
-  const U = lite ? 96 : 176, V = lite ? 64 : 116;
-  hemisphere(raw, 1, U, V);
-  const cortexVerts = raw.pos.length / 3;
-  hemisphere(raw, -1, U, V);
-  cerebellum(raw, lite ? 44 : 64, lite ? 30 : 44);
-  stem(raw, 28, 18);
+export async function loadBrainMesh(url: string): Promise<BrainMesh> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`brain model: HTTP ${res.status}`);
+  const buf = await res.arrayBuffer();
+  const head = new Uint32Array(buf, 0, 2), n = head[0] as number, idxCount = head[1] as number;
+  const posArr = new Float32Array(buf, 8, n * 3);
+  const foldOff = 8 + n * 12, foldBytes = new Uint8Array(buf, foldOff, n);
+  const idxOff = foldOff + n + ((4 - (n % 4)) % 4);
+  const idx = new Uint16Array(buf, idxOff, idxCount);
+  const fold = new Float32Array(n);
+  for (let i = 0; i < n; i++) fold[i] = (foldBytes[i] as number) / 255;
 
   const indexed = new BufferGeometry();
-  indexed.setAttribute("position", new BufferAttribute(Float32Array.from(raw.pos), 3));
-  indexed.setAttribute("aUv", new BufferAttribute(Float32Array.from(raw.uv), 2));
-  indexed.setAttribute("aGrid", new BufferAttribute(Float32Array.from(raw.grid), 1));
-  indexed.setAttribute("aFold", new BufferAttribute(Float32Array.from(raw.fold), 1));
-  indexed.setIndex(raw.idx);
+  indexed.setAttribute("position", new BufferAttribute(posArr, 3));
+  indexed.setAttribute("aFold", new BufferAttribute(fold, 1));
+  indexed.setIndex(new BufferAttribute(idx, 1));
   indexed.computeVertexNormals();
-  {                                                                                // average normals of coincident vertices so UV seams and poles shade smoothly
-    const P = indexed.getAttribute("position") as BufferAttribute, N = indexed.getAttribute("normal") as BufferAttribute;
-    const acc = new Map<string, [number, number, number]>();
-    const key = (i: number) => `${Math.round(P.getX(i) * 2e4)},${Math.round(P.getY(i) * 2e4)},${Math.round(P.getZ(i) * 2e4)}`;
-    for (let i = 0; i < P.count; i++) { const k = key(i), a = acc.get(k) ?? [0, 0, 0]; a[0] += N.getX(i); a[1] += N.getY(i); a[2] += N.getZ(i); acc.set(k, a); }
-    for (let i = 0; i < P.count; i++) { const a = acc.get(key(i)) as [number, number, number], l = Math.hypot(a[0], a[1], a[2]) || 1; N.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
-  }
   const geometry = indexed.toNonIndexed();                                         // each face becomes its own shard when it scatters
   indexed.dispose();
 
@@ -173,18 +65,21 @@ export function buildBrainMesh(lite: boolean): BrainMesh {
   geometry.setAttribute("aDir", new BufferAttribute(dir, 3));
   geometry.setAttribute("aSpin", new BufferAttribute(spin, 1));
 
-  // right-hemisphere surface points (for hotspot anchors) in indexed order
-  const surface = Float32Array.from(raw.pos.slice(0, cortexVerts * 3));
-  return { geometry, surface, surfaceCount: cortexVerts };
+  // anchor points for the section hotspots: the visible (right-hand) side of the brain
+  const keep: number[] = [];
+  for (let i = 0; i < n; i++) if ((posArr[i * 3] as number) > 0.2) keep.push(i);
+  const surface = new Float32Array(keep.length * 3);
+  keep.forEach((v, i) => { surface[i * 3] = posArr[v * 3] as number; surface[i * 3 + 1] = posArr[v * 3 + 1] as number; surface[i * 3 + 2] = posArr[v * 3 + 2] as number; });
+  return { geometry, surface, surfaceCount: keep.length };
 }
 
 /* ---------- shaders ----------
  * `uIntro` (1 → 0) assembles the brain from scattered facets when the page opens. `uHover` (0 → 1) blows the facets near
  * the cursor apart and they merge back when it leaves. */
 const VERT = /* glsl */ `
-  attribute vec2 aUv; attribute float aGrid; attribute float aFold; attribute vec3 aCenter; attribute vec3 aDir; attribute float aSpin;
-  uniform float uIntro, uHover, uAspect, uRadius; uniform vec2 uMouse; uniform vec2 uGrid;
-  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade; varying vec3 vPos;
+  attribute float aFold; attribute vec3 aCenter; attribute vec3 aDir; attribute float aSpin;
+  uniform float uIntro, uHover, uAspect, uRadius; uniform vec2 uMouse;
+  varying vec3 vN; varying vec3 vV; varying float vFold; varying float vFade; varying vec3 vPos;
   mat3 rotAxis(vec3 a, float t) {
     float s = sin(t), c = cos(t), o = 1.0 - c;
     return mat3(o*a.x*a.x + c, o*a.x*a.y + s*a.z, o*a.z*a.x - s*a.y,
@@ -203,13 +98,13 @@ const VERT = /* glsl */ `
     vN = normalize(normalMatrix * normal);
     vV = -mv.xyz;
     vPos = position;
-    vUv = aUv; vGrid = aGrid; vFold = aFold; vFade = clamp(amt * 0.6, 0.0, 0.85);
+    vFold = aFold; vFade = clamp(amt * 0.6, 0.0, 0.85);
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */ `
   precision highp float;
-  uniform vec3 uBase, uRim, uLine; uniform float uReveal, uTime; uniform vec2 uGrid;
-  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade; varying vec3 vPos;
+  uniform vec3 uBase, uRim; uniform float uReveal, uTime;
+  varying vec3 vN; varying vec3 vV; varying float vFold; varying float vFade; varying vec3 vPos;
   void main() {
     vec3 n = normalize(vN), v = normalize(vV);
     vec3 key = normalize(vec3(-0.5, 0.65, 0.75)), fill = normalize(vec3(0.7, -0.1, 0.5)), back = normalize(vec3(0.2, 0.5, -0.9));
@@ -221,27 +116,20 @@ const FRAG = /* glsl */ `
     vec3 col = uBase * (0.07 + 0.5 * dif) * mix(0.35, 1.0, smoothstep(0.1, 0.8, vFold));
     col += uRim * (fres * (0.55 + 0.6 * max(dot(n, back), 0.0)) + flank * (0.1 + 0.55 * fres) + spec * 0.55);
     col *= 1.0 - 0.55 * crevice;
-    // faint quad-mesh lines drawn on the mesh edges
-    vec2 g = abs(fract(vUv - 0.5) - 0.5) / max(fwidth(vUv), vec2(1e-4));
-    float line = 1.0 - min(min(g.x, g.y), 1.0);
-    float dens = max(fwidth(vUv.x), fwidth(vUv.y));
-    line *= 1.0 - smoothstep(0.1, 0.28, dens);
-    col = mix(col, col + uRim * 0.35, line * 0.08 * vGrid);
-    float ao = 1.0;
     // a band of white light sweeps across the cortex and lights the mesh lines as it passes
     float band = pow(max(0.0, sin(vPos.z * 1.7 + vPos.y * 1.1 - uTime * 0.8)), 28.0);
-    col += vec3(1.0) * (line * vGrid * band * 0.12 + band * 0.025) * (1.0 - vFade);
+    col += vec3(1.0) * (band * 0.03) * (1.0 - vFade);
     float a = uReveal * (1.0 - vFade * 0.55);
     gl_FragColor = vec4(col, a);
   }`;
 
 const BASE = new Color("#e4e4e4");
 const RIM = new Color("#ffffff");
-const LINEC = new Color("#202326");
 const BASE_YAW = -Math.PI / 2 + 0.28;     // lateral view: the front of the brain points toward the text
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
-export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: BrainOptions): BrainHandle {
+export async function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: BrainOptions): Promise<BrainHandle> {
+  const mesh = await loadBrainMesh("/Assets/brain.bin");
   const d = new Disposer();
   const renderer = new WebGLRenderer({ canvas, antialias: !opts.lite, alpha: true, powerPreference: "high-performance" });
   const dpr = Math.min(window.devicePixelRatio || 1, opts.lite ? 1.5 : 2);
@@ -253,14 +141,13 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
   const camHome = new Vector3(0, 0.05, 7.2);
   camera.position.copy(camHome).multiplyScalar(1.5);
 
-  const mesh = buildBrainMesh(opts.lite);
   const group = new Group();
   scene.add(group);
 
   const shared = { uIntro: { value: 1 }, uHover: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.6 }, uMouse: { value: new Vector2(9, 9) } };
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: true,
-    uniforms: { ...shared, uReveal: { value: 0 }, uTime: { value: 0 }, uBase: { value: BASE }, uRim: { value: RIM }, uLine: { value: LINEC }, uGrid: { value: new Vector2(1, 1) } },
+    uniforms: { ...shared, uReveal: { value: 0 }, uTime: { value: 0 }, uBase: { value: BASE }, uRim: { value: RIM } },
   });
   const brain = new Mesh(mesh.geometry, material);
   brain.frustumCulled = false;
@@ -332,7 +219,7 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
     group.rotation.y = BASE_YAW + sway + cur.x * 0.2;
     group.rotation.x = 0.04 + cur.y * 0.08;
     camera.position.lerpVectors(camHome.clone().multiplyScalar(1.5), camHome, reveal);
-    camera.lookAt(0, -0.05, 0);
+    camera.lookAt(0, -0.12, 0);
     renderer.render(scene, camera);
     placeSpots(reveal);
   }
@@ -369,7 +256,7 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     shared.uAspect.value = W / H;
-    camHome.z = W / H < 1 ? 6.6 / Math.min(1, (W / H) * 1.12) : W < 560 ? 6.0 : 7.2;
+    camHome.z = W / H < 1 ? 6.6 / Math.min(1, (W / H) * 1.12) : W < 560 ? 5.7 : 8.4;
     camera.updateProjectionMatrix();
     if (!running) draw(performance.now() + 5000);
   };

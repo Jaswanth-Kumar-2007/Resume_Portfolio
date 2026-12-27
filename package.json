@@ -17,7 +17,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "content:profile": "node scripts/apply-profile-update.mjs",
+    "content:blog": "node scripts/add-blog-post.mjs"
   },
   "engines": {
     "node": ">=20"

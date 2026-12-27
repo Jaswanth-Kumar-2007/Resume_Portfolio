@@ -723,11 +723,10 @@ body.in-post .rail { display: none; }
 .rl:hover { color: #fff; transform: scale(1.14); }
 .rl.on { color: #050505; }
 .rl.on .rl-ico { filter: none; }
-.rail-thumb { position: absolute; left: 8px; top: 8px; border-radius: 50%; background: linear-gradient(180deg, #fff, #cfcfcf); box-shadow: 0 0 22px rgba(255, 255, 255, 0.55); cursor: grab; touch-action: none; will-change: transform; z-index: 0; }
+.rail-thumb { position: absolute; left: 0; top: 0; border-radius: 50%; background: linear-gradient(180deg, #fff, #cfcfcf); box-shadow: 0 0 22px rgba(255, 255, 255, 0.55); cursor: grab; touch-action: none; will-change: transform; z-index: 0; }
 .rail-thumb.drag { cursor: grabbing; box-shadow: 0 0 32px rgba(255, 255, 255, 0.85); }
 @media (max-width: 960px) {
   .rail { display: flex; top: auto; bottom: 0.7rem; right: 50%; transform: translateX(50%); flex-direction: row; gap: 2px; padding: 6px; max-width: calc(100vw - 1rem); }
-  .rail-thumb { left: 6px; top: 6px; }
   .rl { width: 34px; height: 34px; }
   .rl-ico svg { width: 16px; height: 16px; }
 }
@@ -738,3 +737,12 @@ body.in-post .rail { display: none; }
   .hero-meta { opacity: 1; }
   .hero-stage { transform: translateY(calc(var(--hp, 0) * 30px)) scale(calc(1 - var(--hp, 0) * 0.14)); filter: blur(calc(var(--hp, 0) * 4px)); opacity: calc(1 - var(--hp, 0) * 0.5); }
 }
+
+/* phones: stack the date badge above long titles, let long links wrap, keep tap targets comfortable */
+@media (max-width: 640px) {
+  .tl2-top { flex-direction: column-reverse; align-items: flex-start; gap: 0.5rem; }
+  .tl2-top h3 { font-size: 1.25rem; }
+  .contact-list a, .clink, a[href^="mailto:"] { overflow-wrap: anywhere; word-break: break-word; }
+  .hero-actions a, .hero-actions button { min-height: 44px; }
+}
+@media (max-width: 640px) { .contact-link { font-size: 0.86rem; } .contact-link span { min-width: 0; overflow-wrap: anywhere; } }

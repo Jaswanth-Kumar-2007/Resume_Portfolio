@@ -9,7 +9,7 @@ type Live = Pick<GithubSnapshot, "followers" | "publicRepos">;
 type Calendar = NonNullable<GithubSnapshot["contributions"]>;
 
 /**
- * The page never depends on this call. It renders from the snapshot saved by the Update Portfolio workflow
+ * The page never depends on this call. It renders from the snapshot saved by the Update Profile workflow
  * (which uses a token), then tries to refresh two counters. Anonymous GitHub API calls are limited to 60 an hour
  * per IP address, so the answer is cached in sessionStorage and failures are silent.
  */
@@ -108,7 +108,7 @@ function view(s: Partial<GithubSnapshot>, user: string, note: string, generatedA
         h("p", { class: "muted gh-sub" }, c ? `${c.total} contributions in the last year` : "Contribution calendar not generated yet")),
       h("a", { class: "btn btn-sm", href: `https://github.com/${user}`, target: "_blank", rel: "noopener noreferrer" }, "Open profile ↗")),
     c ? calendar(c)
-      : h("p", { class: "muted" }, "The contribution calendar is filled in by the Update Portfolio workflow using a GitHub token and has not been generated yet."),
+      : h("p", { class: "muted" }, "The contribution calendar is filled in by the Update Profile workflow using a GitHub token and has not been generated yet."),
     h("div", { class: "gstats" },
       stat("Public repos", s.publicRepos), stat("Stars earned", s.stars), stat("Followers", s.followers),
       ...(st && best ? [stat("Longest streak", `${st.longest} days`), stat("Current streak", `${st.current} days`), stat("Busiest day", best[1] > 0 ? `${best[1]}` : "–")] : [])),
@@ -122,10 +122,10 @@ export function renderGithub(user: string, snapshot: GithubSnapshot | null, gene
   const profileLink = h("a", { class: "btn", href: `https://github.com/${user}`, target: "_blank", rel: "noopener noreferrer" }, "Open GitHub profile ↗");
 
   if (!snapshot) {
-    root.replaceChildren(h("div", { class: "notice" }, h("p", {}, "GitHub statistics have not been generated yet. They are saved by the manual “Update Portfolio” workflow, so visitors never depend on GitHub’s rate limits."), profileLink));
+    root.replaceChildren(h("div", { class: "notice" }, h("p", {}, "GitHub statistics have not been generated yet. They are saved by the manual “Update Profile” workflow, so visitors never depend on GitHub’s rate limits."), profileLink));
     return () => ctrl.abort();
   }
-  const note = "Saved by the Update Portfolio workflow, so this page does not depend on GitHub’s rate-limited API.";
+  const note = "Saved by the Update Profile workflow, so this page does not depend on GitHub’s rate-limited API.";
   root.replaceChildren(view(snapshot, user, note, generatedAt));          // instant, from the snapshot
   void live(user, ctrl.signal).then((fresh) => {
     if (!fresh || ctrl.signal.aborted) return;

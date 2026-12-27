@@ -1,4 +1,4 @@
-// "Update Portfolio" step: fetch LIVE facts from GitHub for the projects you listed in
+// "Update Profile" step: fetch LIVE facts from GitHub for the projects you listed in
 // content/projects.yml, plus account stats and the contribution calendar, validate everything,
 // and only then replace content/live.generated.json. A failed run leaves the last good file untouched.
 import { writeFileSync, renameSync, existsSync, rmSync } from "node:fs";
