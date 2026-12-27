@@ -23,7 +23,7 @@ import { renderContact } from "./sections/contact";
 import { drawFallback } from "./brain/fallback";
 import { mountAmbient } from "./lib/ambient";
 import { playIntro } from "./lib/intro";
-import { mountScrollbar } from "./lib/scrollbar";
+import { mountRail } from "./lib/scrollbar";
 import type { HotspotDef } from "./brain/brain";
 
 const profile = profileJson as unknown as Profile;
@@ -86,27 +86,14 @@ if (hasWebGL()) {
 } else stage.classList.add("failed");
 
 /* ---------- custom scrollbar with a hover menu, the icon rail, and scroll effects ---------- */
-mountScrollbar($("#sbar-track"), $("#sbar-thumb"));
-const menu = $("#sbar-menu");
-const SECTION_LABELS: [string, string][] = [["home", "Home"], ["about", "About"], ["skills", "Skills"], ["projects", "Projects"], ["experience", "Experience"], ["education", "Education"], ["achievements", "Achievements"], ["writing", "Writing"], ["contact", "Contact"]];
-for (const [id, label] of SECTION_LABELS) {
-  const sec = document.getElementById(id);
-  if (!sec || sec.hidden) continue;
-  const a = document.createElement("a");
-  a.className = "sm-item"; a.href = `#${id}`; a.dataset.sec = id; a.textContent = label;
-  menu.append(a);
-}
-const rails = [...document.querySelectorAll<HTMLElement>(".rl, .sm-item")];
+const rails = [...document.querySelectorAll<HTMLElement>(".rl")];
+const rail = mountRail($("#rail"), $("#rail-thumb"), rails);
 const secOf = (id: string) => (id === "github" ? "projects" : id);
 function setActive(id: string): void {
   const s = secOf(id);
   for (const el of rails) { const on = el.dataset.sec === s; el.classList.toggle("on", on); if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); }
 }
-const sectionIo = new IntersectionObserver((entries) => {
-  for (const en of entries) if (en.isIntersecting) setActive(en.target.id);
-}, { rootMargin: "-45% 0px -50% 0px" });
-document.querySelectorAll("#home-view > section").forEach((s) => sectionIo.observe(s));
-setActive("home");
+rail.onChange(setActive);
 let ticking = false;
 function onScroll(): void {
   if (ticking) return;

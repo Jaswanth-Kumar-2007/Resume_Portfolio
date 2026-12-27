@@ -432,9 +432,6 @@ body { background: #000; background-image: radial-gradient(rgba(244, 244, 242, 0
 /* header: name · floating pill · links */
 
 /* right-edge rail with scroll progress */
-.rl-tip { right: calc(100% + 12px); top: 50%; transform: translate(4px, -50%); }
-.rl:hover .rl-tip, .rl:focus-visible .rl-tip { opacity: 1; transform: translate(0, -50%); }
-body.in-post .rail, body.in-post .sbar { display: none; }
 
 /* hero */
 .hero { padding: 6rem clamp(1.25rem, 5vw, 4rem) 8rem; }
@@ -683,20 +680,7 @@ body.in-post .rail, body.in-post .sbar { display: none; }
 html { scrollbar-width: none; }
 ::-webkit-scrollbar { display: none; }
 
-.sbar { position: fixed; z-index: 80; top: 0; right: 0; bottom: 0; width: 34px; }
-.sbar-track { position: absolute; top: 14px; bottom: 14px; right: 8px; width: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); cursor: pointer; transition: background 0.25s; }
-.sbar:hover .sbar-track, .sbar-track:has(.drag) { background: rgba(255, 255, 255, 0.1); }
-.sbar-track.off { opacity: 0; pointer-events: none; }
-.sbar-thumb { position: absolute; left: 2px; right: 2px; top: 0; border-radius: 999px; background: linear-gradient(180deg, #f2f2f2, #bdbdbd); box-shadow: 0 0 16px rgba(255, 255, 255, 0.35); cursor: grab; will-change: transform; transition: box-shadow 0.25s, background 0.25s; touch-action: none; }
-.sbar:hover .sbar-thumb { box-shadow: 0 0 26px rgba(255, 255, 255, 0.6); }
-.sbar-thumb.drag { cursor: grabbing; background: #fff; }
 /* hovering the scrollbar opens the list of page sections */
-.sbar-menu { position: absolute; right: 34px; top: 50%; width: 190px; padding: 0.7rem; display: grid; gap: 0.1rem; background: rgba(6, 6, 7, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px; box-shadow: 0 28px 60px -20px #000; opacity: 0; pointer-events: none; transform: translate(14px, -50%); transition: opacity 0.22s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.sbar:hover .sbar-menu, .sbar:focus-within .sbar-menu { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
-.sm-title { margin: 0 0 0.3rem 0.5rem; font: 500 0.62rem var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-.sm-item { display: block; padding: 0.5rem 0.8rem; border-radius: 10px; font: 500 0.9rem var(--sans); color: var(--silver); transition: background 0.2s, color 0.2s, transform 0.2s; }
-.sm-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; text-decoration: none; transform: translateX(3px); }
-.sm-item.on { color: #000; background: #fff; box-shadow: 0 0 20px -4px rgba(255, 255, 255, 0.6); }
 
 .rail { top: 1.6rem; right: 3.2rem; }
 body { padding-right: 0; }
@@ -721,15 +705,36 @@ body { padding-right: 0; }
 .reveal-on .section h2.rv.in { letter-spacing: -0.025em; }
 
 @media (max-width: 960px) {
-  .hero { padding-top: calc(3rem + 42vh); padding-bottom: 2rem; display: block; }
-  .hero-stage { top: 1rem; height: 42vh; }
-  .rail { top: auto; bottom: 0.8rem; right: 50%; transform: translateX(50%); flex-direction: row; padding: 0.35rem 0.5rem; max-width: calc(100vw - 1rem); }
-  .rl { width: 34px; height: 34px; } .rl-tip { display: none; }
-  .sbar { width: 18px; } .sbar-track { width: 6px; right: 4px; } .sbar-menu { display: none; }
+  .hero { padding-top: calc(0.5rem + 40vh); padding-bottom: 2rem; display: block; }
+  .hero-stage { top: 0; height: 40vh; }
   .hero-meta { margin-top: 2rem; }
   body { padding-bottom: 4.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-copy, .hero-stage, .hero-meta { transform: none; opacity: 1; filter: none; } .reveal-on .rv { filter: none; } }
 
-.rl-tip { position: absolute; white-space: nowrap; font: 500 0.7rem var(--mono); letter-spacing: 0.04em; padding: 0.25rem 0.6rem; border-radius: 6px; background: #0c0e11; border: 1px solid var(--line-strong); color: var(--ink); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; right: calc(100% + 12px); top: 50%; transform: translate(4px, -50%); }
-.rl:hover .rl-tip, .rl:focus-visible .rl-tip { opacity: 1; transform: translate(0, -50%); }
+
+
+/* =====================================================================
+   v8: the rail is the scrollbar. Icons only; a glowing thumb slides between them with the page.
+   ===================================================================== */
+body.in-post .rail { display: none; }
+.rail { right: 1.1rem; top: 50%; transform: translateY(-50%); gap: 6px; padding: 8px; background: rgba(4, 4, 5, 0.82); backdrop-filter: blur(12px); }
+.rl { z-index: 1; width: 40px; height: 40px; background: none !important; box-shadow: none !important; color: #8d9098; transform: scale(calc(1 + var(--near, 0) * 0.14)); }
+.rl:hover { color: #fff; transform: scale(1.14); }
+.rl.on { color: #050505; }
+.rl.on .rl-ico { filter: none; }
+.rail-thumb { position: absolute; left: 8px; top: 8px; border-radius: 50%; background: linear-gradient(180deg, #fff, #cfcfcf); box-shadow: 0 0 22px rgba(255, 255, 255, 0.55); cursor: grab; touch-action: none; will-change: transform; z-index: 0; }
+.rail-thumb.drag { cursor: grabbing; box-shadow: 0 0 32px rgba(255, 255, 255, 0.85); }
+@media (max-width: 960px) {
+  .rail { display: flex; top: auto; bottom: 0.7rem; right: 50%; transform: translateX(50%); flex-direction: row; gap: 2px; padding: 6px; max-width: calc(100vw - 1rem); }
+  .rail-thumb { left: 6px; top: 6px; }
+  .rl { width: 34px; height: 34px; }
+  .rl-ico svg { width: 16px; height: 16px; }
+}
+
+/* on phones the hero copy is taller than the screen: it must stay readable while the brain recedes */
+@media (max-width: 960px) {
+  .hero-copy { transform: translateY(calc(var(--hp, 0) * -16px)); opacity: calc(1 - var(--hp, 0) * 0.35); }
+  .hero-meta { opacity: 1; }
+  .hero-stage { transform: translateY(calc(var(--hp, 0) * 30px)) scale(calc(1 - var(--hp, 0) * 0.14)); filter: blur(calc(var(--hp, 0) * 4px)); opacity: calc(1 - var(--hp, 0) * 0.5); }
+}

@@ -38,13 +38,14 @@ function vnoise(x: number, y: number, z: number): number {
 /** 1 on a gyral crest, 0 at the bottom of a sulcus. Sulci are the thin contour lines of a domain-warped noise field,
  *  which winds like real cortical folding instead of forming regular bumps. */
 function gyrus(x: number, y: number, z: number): number {
-  const wx = vnoise(x * 1.5 + 41.3, y * 1.5 + 12.7, z * 1.5 + 25.1) - 0.5;
-  const wy = vnoise(x * 1.5 + 34.2, y * 1.5 + 29.9, z * 1.5 + 21.3) - 0.5;
-  const wz = vnoise(x * 1.5 + 57.7, y * 1.5 + 13.1, z * 1.5 + 38.4) - 0.5;
-  const qx = x + wx * 0.95, qy = y + wy * 0.95, qz = z + wz * 0.95;
-  const n = 0.62 * vnoise(qx * 3.1 + 9, qy * 3.1 + 4, qz * 3.1 + 7) + 0.38 * vnoise(qx * 6.4 + 13, qy * 6.4 + 3, qz * 6.4 + 23);
-  const d = Math.abs(n - 0.5);
-  return 1 - Math.exp(-((d / 0.07) ** 2));
+  // long winding bands (like real gyri) instead of blobs: a stripe phase bent by two octaves of noise
+  const w1 = vnoise(x * 1.3 + 41.3, y * 1.3 + 12.7, z * 1.3 + 25.1) - 0.5;
+  const w2 = vnoise(x * 2.7 + 7.7, y * 2.7 + 3.1, z * 2.7 + 8.4) - 0.5;
+  const w3 = vnoise(x * 0.8 + 3.3, y * 0.8 + 9.1, z * 0.8 + 1.9) - 0.5;
+  const dirMix = 0.5 + 0.9 * w3;                                  // the stripe direction drifts across the surface
+  const phase = 2.6 * (z * (0.55 + dirMix * 0.5) + y * (0.95 - dirMix * 0.45) + x * 0.35) + 3.4 * w1 + 1.6 * w2;
+  const t = phase - Math.floor(phase), d = Math.min(t, 1 - t);    // d: distance to the nearest sulcus (0 .. 0.5)
+  return 1 - Math.exp(-((d / 0.1) ** 2));
 }
 
 /* ---------- procedural brain ----------
@@ -63,17 +64,17 @@ function hemisphere(raw: Raw, side: 1 | -1, U: number, V: number): void {
       const lateral = dx * side;                                                   // > 0: outer surface, < 0: medial wall
       let y = dy * 0.8;
       const z = dz * 1.34;
-      if (y < 0) y *= 0.64;                                                        // flatter underside
+      y *= 0.64 + 0.36 * smooth(-0.34, 0.34, y);                                    // flatter underside, blended so no crease forms at the equator
       const zf = z / 1.34;
       const taper = zf < -0.35 ? 1 - 0.22 * ((-zf - 0.35) / 0.65) : 1;             // narrowing occipital pole
       const frontal = zf > 0.5 ? 1 - 0.1 * ((zf - 0.5) / 0.5) : 1;
       const tb = Math.exp(-(((y + 0.36) / 0.27) ** 2 + ((z - 0.12) / 0.56) ** 2)); // temporal lobe bulge
-      const sylv = Math.exp(-(((y - (-0.1 - z * 0.16)) / 0.07) ** 2)) * smooth(-0.7, -0.2, z) * smooth(1.0, 0.6, z); // lateral fissure
+      const sylv = Math.exp(-(((y - (-0.08 - z * 0.16 + 0.14 * z * z)) / 0.09) ** 2)) * smooth(-0.7, -0.2, z) * smooth(1.0, 0.6, z); // lateral fissure
       const px = (lateral > 0 ? lateral * 0.72 * (1 + 0.1 * tb) : lateral * 0.72 * 0.26) * taper * frontal;
       const g = gyrus(Math.abs(px) * 1.35 + 0.31, y * 1.3 + 0.4, z * 1.12 + (side > 0 ? 0 : 3.7));
       const wide = lateral > 0 ? 1 : 0.35;                                         // keep the medial wall calm
-      const k = (1 - 0.115 * (1 - g) * wide + 0.022 * g * wide) * (1 - 0.12 * sylv * Math.max(0, lateral));
-      const yy = (y - 0.15 * tb * (dy < 0 ? 1 : 0.3)) * k * taper * frontal;
+      const k = (1 - 0.1 * (1 - g) * wide + 0.02 * g * wide) * (1 - 0.12 * sylv * Math.max(0, lateral));
+      const yy = (y - 0.15 * tb * (0.3 + 0.7 * smooth(0.25, -0.25, dy))) * k * taper * frontal;
       raw.pos.push(side * (0.31 + px * k) , yy + 0.06, z * k);
       raw.uv.push(i, j);
       raw.grid.push(lateral > -0.15 ? 1 : 0);
@@ -212,26 +213,29 @@ const FRAG = /* glsl */ `
   void main() {
     vec3 n = normalize(vN), v = normalize(vV);
     vec3 key = normalize(vec3(-0.5, 0.65, 0.75)), fill = normalize(vec3(0.7, -0.1, 0.5)), back = normalize(vec3(0.2, 0.5, -0.9));
-    float dif = max(dot(n, key), 0.0) * 0.82 + max(dot(n, fill), 0.0) * 0.22;
-    float wrap = 0.5 + 0.5 * dot(n, key);
-    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
-    float ao = mix(0.34, 1.0, smoothstep(0.05, 0.85, vFold));
-    vec3 col = uBase * (0.1 + 0.95 * dif + 0.16 * wrap) * ao;
-    col += uRim * rim * (0.7 + 0.7 * max(dot(n, back), 0.0));
-    // quad-mesh lines drawn on the mesh edges
+    float dif = max(dot(n, key), 0.0) * 0.8 + max(dot(n, fill), 0.0) * 0.2;
+    float fres = pow(1.0 - max(dot(n, v), 0.0), 1.8);
+    float crevice = 1.0 - smoothstep(0.0, 0.5, vFold);                       // dark, deep sulci
+    float flank = smoothstep(0.05, 0.45, vFold) * (1.0 - smoothstep(0.55, 1.0, vFold)); // glossy edge of each gyrus
+    float spec = pow(max(dot(reflect(-key, n), v), 0.0), 38.0);
+    vec3 col = uBase * (0.07 + 0.5 * dif) * mix(0.35, 1.0, smoothstep(0.1, 0.8, vFold));
+    col += uRim * (fres * (0.55 + 0.6 * max(dot(n, back), 0.0)) + flank * (0.1 + 0.55 * fres) + spec * 0.55);
+    col *= 1.0 - 0.55 * crevice;
+    // faint quad-mesh lines drawn on the mesh edges
     vec2 g = abs(fract(vUv - 0.5) - 0.5) / max(fwidth(vUv), vec2(1e-4));
     float line = 1.0 - min(min(g.x, g.y), 1.0);
-    float dens = max(fwidth(vUv.x), fwidth(vUv.y));            // cells shrink toward the poles: fade the lines there instead of blowing out
-    line *= 1.0 - smoothstep(0.22, 0.55, dens);
-    col = mix(col, uLine * ao, line * 0.46 * vGrid);
+    float dens = max(fwidth(vUv.x), fwidth(vUv.y));
+    line *= 1.0 - smoothstep(0.1, 0.28, dens);
+    col = mix(col, col + uRim * 0.35, line * 0.08 * vGrid);
+    float ao = 1.0;
     // a band of white light sweeps across the cortex and lights the mesh lines as it passes
     float band = pow(max(0.0, sin(vPos.z * 1.7 + vPos.y * 1.1 - uTime * 0.8)), 28.0);
-    col += vec3(1.0) * (line * vGrid * band * 0.9 + band * 0.02) * (1.0 - vFade);
+    col += vec3(1.0) * (line * vGrid * band * 0.12 + band * 0.025) * (1.0 - vFade);
     float a = uReveal * (1.0 - vFade * 0.55);
     gl_FragColor = vec4(col, a);
   }`;
 
-const BASE = new Color("#cfcfcf");
+const BASE = new Color("#e4e4e4");
 const RIM = new Color("#ffffff");
 const LINEC = new Color("#202326");
 const BASE_YAW = -Math.PI / 2 + 0.28;     // lateral view: the front of the brain points toward the text
@@ -365,7 +369,7 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     shared.uAspect.value = W / H;
-    camHome.z = W / H < 1 ? 7.3 / Math.min(1, (W / H) * 1.12) : 7.2;
+    camHome.z = W / H < 1 ? 6.6 / Math.min(1, (W / H) * 1.12) : W < 560 ? 6.0 : 7.2;
     camera.updateProjectionMatrix();
     if (!running) draw(performance.now() + 5000);
   };
