@@ -19,7 +19,7 @@ export function renderContact(p: Profile): void {
     link(p.links.github, "GitHub", ICONS.github),
     link(p.links.linkedin, "LinkedIn", ICONS.linkedin),
     p.links.instagram ? link(p.links.instagram, "Instagram", ICONS.instagram) : null,
-    h("a", { class: "contact-link", href: `/${p.resume}`, download: "" }, icon(ICONS.file), h("span", {}, "Resume (PDF)")));
+    p.resume ? h("a", { class: "contact-link", href: p.resume, target: "_blank", rel: "noopener noreferrer" }, icon(ICONS.file), h("span", {}, "Resume")) : null);
 
   let form: HTMLElement | null = null;
   if (email) {

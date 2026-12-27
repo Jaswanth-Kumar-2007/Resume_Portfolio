@@ -21,7 +21,8 @@ import { renderGithub } from "./sections/github";
 import { renderAchievements } from "./sections/achievements";
 import { renderContact } from "./sections/contact";
 import { drawFallback } from "./brain/fallback";
-import { mountAmbient } from "./lib/ambient";
+import { mountAmbient, mountSectionAmbient } from "./lib/ambient";
+import { fetchBrainData } from "./brain/data";
 import { playIntro } from "./lib/intro";
 import { mountRail } from "./lib/scrollbar";
 import { mountStack, sectionTop } from "./lib/stack";
@@ -38,12 +39,12 @@ const github = githubJson as unknown as GithubSnapshot | null;
 $("#hero-role").textContent = profile.headline;
 $("#hero-lede").textContent = profile.positioning;
 ($("#hero-github") as HTMLAnchorElement).href = profile.links.github;
-($("#hero-resume") as HTMLAnchorElement).href = `/${profile.resume}`;
+{ const r = $("#hero-resume") as HTMLAnchorElement; if (profile.resume) { r.href = profile.resume; r.hidden = false; } }
 $("#year").textContent = String(new Date().getFullYear());
 $("#hero-year").textContent = String(new Date().getFullYear());
 $("#meta-loc").textContent = profile.location;
 mountAmbient($<HTMLCanvasElement>("#ambient"), prefersReducedMotion());
-if (!prefersReducedMotion()) playIntro($<HTMLCanvasElement>("#intro-canvas"));
+mountSectionAmbient(prefersReducedMotion());
 renderAbout(profile);
 renderSkills(profile, projects.projects);
 renderProjects(projects);
@@ -73,8 +74,9 @@ drawFallback($("#brain-fallback") as unknown as SVGElement);
 function hasWebGL(): boolean {
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
 }
+let startBrain: (() => void) | null = null;
 if (hasWebGL()) {
-  const start = () => {
+  startBrain = () => {
     void import("./brain/brain")
       .then(async (m) => {
         const lite = innerWidth < 720 || (navigator.hardwareConcurrency ?? 8) <= 2;
@@ -84,7 +86,6 @@ if (hasWebGL()) {
       })
       .catch(() => stage.classList.add("failed"));
   };
-  window.setTimeout(start, prefersReducedMotion() ? 0 : 1700);          // the brain assembles as the opening curtain lifts
 } else stage.classList.add("failed");
 
 /* ---------- custom scrollbar with a hover menu, the icon rail, and scroll effects ---------- */
@@ -180,3 +181,20 @@ function route(): void {
 addEventListener("hashchange", route);
 route();
 document.documentElement.classList.add("js-ready");
+
+/* ---------- start the opening together ----------
+ * The curtain, the brain drawing, the name and the 3D brain all run from ONE starting moment, taken once the fonts and the
+ * brain model are ready (or after 2.2s at most). That is why the name no longer appears late on a slow load. */
+let began = false;
+function begin(): void {
+  if (began) return;
+  began = true;
+  document.documentElement.classList.remove("intro-wait");
+  if (!prefersReducedMotion()) playIntro($<HTMLCanvasElement>("#intro-canvas"));
+  if (startBrain) window.setTimeout(startBrain, prefersReducedMotion() ? 0 : 1700);   // the 3D brain assembles as the curtain lifts
+}
+if (prefersReducedMotion()) begin();
+else {
+  const ready = Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), fetchBrainData().catch(() => null)]);
+  void Promise.race([ready, new Promise((r) => window.setTimeout(r, 2200))]).then(begin);
+}

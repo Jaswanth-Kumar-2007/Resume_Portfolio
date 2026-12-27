@@ -9,7 +9,7 @@ positioning: >-
 location: Chhattisgarh, India
 github_user: Jaswanth-Kumar-2007
 site_url: https://kjk.runs-on.dev/   # set to your real deployed URL
-resume: Assets/Jaswanth_Kumar_Resume.pdf
+resume: ""   # your Google Drive share link (https://...). Empty hides every Resume button. Set it with the Update Profile workflow.
 links:
   github: https://github.com/Jaswanth-Kumar-2007
   linkedin: https://www.linkedin.com/in/jaswanth-kumar-kamireddi-86ba09373/
@@ -64,10 +64,10 @@ education:
     score: 96.67%
   - id: intermediate
     level: Intermediate
-    title: Intermediate
+    title: Intermediate (Classes 11 and 12)
     institution: Sri Chaitanya College
     period: 2023 – 2025
-    detail: Intermediate (Classes 11 and 12) at Sri Chaitanya College.
+    detail: Classes 11 and 12 at Sri Chaitanya College.
     score: 92%
 
 # Achievements. Optional `link` opens as a GitHub button. It points at your GitHub profile for now:

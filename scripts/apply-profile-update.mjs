@@ -26,7 +26,7 @@ export function applyProfileUpdate(doc, input) {
 
   const resume = clean(input.resume);
   if (resume) {
-    if (!/^(https:\/\/[^\s]+|Assets\/[\w .-]+\.pdf)$/i.test(resume)) throw new Error(`resume "${resume}" must be an https:// link or Assets/<file>.pdf`);
+    if (!/^https:\/\/[^\s]+$/i.test(resume)) throw new Error(`resume "${resume}" must be an https:// link (a Google Drive share link works)`);
     doc.set("resume", resume);
     changed.push(`Resume link: ${resume}`);
   }

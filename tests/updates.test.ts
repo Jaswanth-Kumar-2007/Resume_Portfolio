@@ -27,10 +27,11 @@ describe("Update Profile inputs", () => {
     expect(() => applyProfileUpdate(load(), { ...none, resume: "javascript:alert(1)" })).toThrow(/resume/);
     expect(() => applyProfileUpdate(load(), { ...none, skillGroup: "Languages", skillsAdd: "x".repeat(60) })).toThrow(/too long/);
   });
-  it("accepts an https or Assets resume link", () => {
+  it("accepts an https resume link and refuses a local file name", () => {
     const doc = load();
     applyProfileUpdate(doc, { ...none, resume: "https://example.com/cv.pdf" });
     expect(doc.toJS().resume).toBe("https://example.com/cv.pdf");
+    expect(() => applyProfileUpdate(load(), { ...none, resume: "Assets/cv.pdf" })).toThrow(/resume/);
   });
   it("adds skills to an existing group once, creates a new group, and removes skills", () => {
     const doc = load();

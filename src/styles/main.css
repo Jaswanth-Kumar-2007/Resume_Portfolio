@@ -901,3 +901,38 @@ body.in-post .rail { display: none; }
   .pgrid > .pcard:nth-child(n+7) { top: 142px; }
 }
 @media (prefers-reduced-motion: reduce) { .pgrid > .pcard { position: relative; top: auto !important; } }
+
+/* =====================================================================
+   v11: particles behind every section (desktop), one shared opening start, phone scroll effects
+   ===================================================================== */
+.sec-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#home-view > .section > *:not(.sec-bg) { position: relative; z-index: 1; }
+
+/* the opening waits for fonts and the brain model, then everything starts from the same moment */
+html.intro-wait .curtain, html.intro-wait .curtain-mark, html.intro-wait .reveal, html.intro-wait .hero h1 .ch, html.intro-wait .hero-meta { animation-play-state: paused; }
+
+@media (max-width: 960px) {
+  .sec-bg { display: none; }
+  /* choosing a tab swaps the page at once; scrolling down is what animates */
+  body.m-tabs #home-view > section.m-on { animation: none; }
+  .reveal-on .rv { opacity: 0 !important; transform: translateY(28px) !important; filter: blur(7px) !important; transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.7s !important; }
+  .reveal-on .rv.in { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .reveal-on .section h2.rv { letter-spacing: -0.02em !important; }
+  .pgrid > .pcard.rv { transform: none !important; }
+  .m-fresh.m-fresh .rv { transition: none !important; }
+}
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .reveal-on .rv { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+}
+
+/* phones: Experience and Education. A line runs down the left edge and fills with white as you scroll; a circle lights at each card and the cards slide in */
+@media (max-width: 960px) {
+  .tl2 { gap: 1.6rem; margin-top: 1.8rem; }
+  .tl2::before, .tl2::after { display: block; left: 9px; z-index: 0; }
+  .tl2-item, .tl2-item[data-side="l"], .tl2-item[data-side="r"] { z-index: 1; width: auto; margin-left: 2.4rem; }
+  .tl2-dot, .tl2-item[data-side="l"] .tl2-dot, .tl2-item[data-side="r"] .tl2-dot { display: block; left: calc(-2.4rem + 1px); right: auto; top: 1.7rem; margin-left: 0; }
+  .tl2-card { background: #0a0c0f; }
+  .reveal-on .tl2-item.rv { transform: translateX(34px) !important; }
+  .reveal-on .tl2-item.rv.in { transform: none !important; }
+}
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) { .reveal-on .tl2-item.rv { transform: none !important; } }

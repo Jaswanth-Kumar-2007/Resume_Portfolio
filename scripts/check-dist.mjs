@@ -5,7 +5,7 @@ import { p } from "./lib.mjs";
 
 const dist = p("dist");
 const problems = [];
-const need = ["index.html", "Assets/Jaswanth_Kumar_Resume.pdf", "robots.txt", "sitemap.xml"];
+const need = ["index.html", "robots.txt", "sitemap.xml"];
 for (const f of need) if (!existsSync(join(dist, f))) problems.push(`missing dist/${f}`);
 const html = readFileSync(join(dist, "index.html"), "utf8");
 for (const re of [/<title>[^<]{10,}/, /name="description"/, /property="og:title"/, /rel="canonical"/, /application\/ld\+json/])

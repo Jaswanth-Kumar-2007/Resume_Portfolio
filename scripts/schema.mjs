@@ -40,7 +40,8 @@ export function validateProject(p, where = "project") {
 export function validateProfile(p) {
   const e = [];
   if (!p || typeof p !== "object") return ["profile: must be an object"];
-  for (const k of ["name", "headline", "positioning", "github_user", "resume"]) if (!isStr(p[k])) e.push(`profile: ${k} is required`);
+  for (const k of ["name", "headline", "positioning", "github_user"]) if (!isStr(p[k])) e.push(`profile: ${k} is required`);
+  if (p.resume && !/^https:\/\/\S+$/i.test(String(p.resume))) e.push("profile: resume must be an https:// link (a Google Drive share link works), or empty to hide the Resume buttons");
   for (const k of ["github", "linkedin"]) if (!URL_RE.test(String(p.links?.[k] ?? ""))) e.push(`profile: links.${k} must be an http(s) URL`);
   if (p.links?.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.links.email)) e.push("profile: links.email is not a valid email");
   if (!isArr(p.about?.paragraphs) || p.about.paragraphs.length === 0) e.push("profile: about.paragraphs must be a non-empty list");

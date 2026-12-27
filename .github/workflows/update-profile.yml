@@ -11,7 +11,7 @@ on:
         required: false
         default: ""
       resume:
-        description: "Resume link: an https:// URL or Assets/<file>.pdf (empty = unchanged)"
+        description: "Resume link: an https:// URL, e.g. your Google Drive share link (empty = unchanged)"
         required: false
         default: ""
       skill_group:
@@ -110,6 +110,10 @@ jobs:
 
       - name: Validate profile, experience, projects and blog content
         run: npm run content:validate
+
+      # The site data files are generated (not stored in git), so create them before anything that imports them.
+      - name: Generate site data
+        run: npm run content:build
 
       - name: Lint
         run: npm run lint

@@ -27,9 +27,12 @@ export function mountMobileTabs(header: HTMLElement): MobileTabs {
     const sec = topOf(id) ?? topOf("home");
     if (!sec) return;
     for (const s of secs()) s.classList.toggle("m-on", s === sec);
-    for (const t of tabs) { const on = t.dataset.sec === sec.id; t.classList.toggle("on", on); if (on) { t.setAttribute("aria-current", "true"); t.scrollIntoView({ inline: "center", block: "nearest" }); } else t.removeAttribute("aria-current"); }
-    sec.classList.remove("m-enter"); void sec.offsetWidth; sec.classList.add("m-enter");
+    for (const t of tabs) { const on = t.dataset.sec === sec.id; t.classList.toggle("on", on); if (on) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current"); }
     scrollTo(0, 0);
+    // The swap itself is instant: what is already on screen simply appears. Only what you scroll down to animates in.
+    sec.classList.add("m-fresh");
+    for (const el of sec.querySelectorAll<HTMLElement>(".rv")) if (el.getBoundingClientRect().top < innerHeight) el.classList.add("in");
+    requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.remove("m-fresh")));
     if (id === "github") document.getElementById("github")?.scrollIntoView();
   }
   function apply(): void {
@@ -38,7 +41,7 @@ export function mountMobileTabs(header: HTMLElement): MobileTabs {
       const want = location.hash.length > 1 && /^#[\w-]+$/.test(location.hash) ? location.hash.slice(1) : "home";
       show(want);
     } else {
-      for (const s of secs()) s.classList.remove("m-on", "m-enter");
+      for (const s of secs()) s.classList.remove("m-on", "m-fresh");
     }
   }
   mq.addEventListener("change", apply);

@@ -6,7 +6,7 @@ import { validateProfile, validateExperience, validateProject, validatePost } fr
 const problems = [];
 const profile = readYaml(p("content", "profile.yml"));
 problems.push(...validateProfile(profile));
-if (profile.resume && !existsSync(p("public", profile.resume))) problems.push(`profile: resume file public/${profile.resume} not found`);
+
 
 problems.push(...validateExperience(readYaml(p("content", "experience.yml")) ?? []));
 if (existsSync(p("content", "linkedin.generated.json"))) problems.push(...validateExperience(readJson(p("content", "linkedin.generated.json"))).map((x) => "linkedin: " + x));
