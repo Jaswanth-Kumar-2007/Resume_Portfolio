@@ -1,0 +1,109 @@
+# Edit this file to change the portfolio. Run `npm run content:validate` after editing.
+# Nothing here is invented: every entry comes from the original portfolio or a linked repository.
+name: Jaswanth Kumar
+headline: AI / ML and software engineering student
+positioning: >-
+  B.Tech student in Data Science and Artificial Intelligence at IIT Bhilai.
+  I like understanding how models work from first principles, and building
+  small, well-tested software around them.
+location: Chhattisgarh, India
+github_user: Jaswanth-Kumar-2007
+site_url: https://resume-portfolio.vercel.app   # set to your real deployed URL
+resume: Assets/Jaswanth_Kumar_Resume.pdf
+links:
+  github: https://github.com/Jaswanth-Kumar-2007
+  linkedin: https://www.linkedin.com/in/jaswanth-kumar-kamireddi-86ba09373/
+  instagram: https://www.instagram.com/kjk._.06/
+  email: jaswanthkumarkamireddi@gmail.com     # already published on the previous version of this site
+
+about:
+  paragraphs:
+    - >-
+      I am studying Data Science and Artificial Intelligence at IIT Bhilai
+      (graduation year 2029). My main interest is machine learning and AI:
+      how a model turns data into a decision, and why it fails when it does.
+    - >-
+      I learn mostly from technical explanations and video-based courses, then
+      check my understanding by implementing the idea myself and writing it up.
+      I enjoy problem solving and reasoning through a problem step by step
+      before touching code.
+    - >-
+      I am curious about new areas and like turning what I learn into small
+      projects and open-source contributions.
+  interests:
+    - Machine learning and AI
+    - Problem solving and reasoning
+    - Learning from technical explanations and video-based courses
+    - Software development
+  goals: >-
+    Build a strong base in programming, data structures, machine learning and
+    core computer science, and apply it in internships and open-source work.
+
+education:
+  - id: iit-bhilai
+    level: College
+    title: B.Tech in Data Science and Artificial Intelligence
+    institution: Indian Institute of Technology (IIT) Bhilai
+    period: Jul 2025 – present
+    detail: Building programming skills, particularly in Python, and exploring data science and AI concepts. Graduation year 2029.
+    cgpa: null            # set e.g. cgpa: "8.5 / 10" when you want it displayed
+  - id: school-10
+    level: School
+    title: 10th grade (SSC, State Board of Secondary Education)
+    institution: Sri Chaitanya Techno School
+    period: Jul 2022 – May 2023
+    detail: Scored 580 out of 600.
+    score: 96.67%
+  - id: intermediate
+    level: Intermediate
+    title: Intermediate
+    institution: Sri Chaitanya College
+    period: ""
+    detail: Completed at Sri Chaitanya College (details such as marks not published on the previous site).
+
+achievements:
+  - id: hacktoberfest-2025
+    kind: Open source
+    title: Hacktoberfest 2025 — "Super Contributor" badge
+    date: Oct 2025
+    detail: Six accepted pull requests during Hacktoberfest 2025.
+  - id: iit-bhilai-admit
+    kind: Milestone
+    title: Started B.Tech (Data Science and AI) at IIT Bhilai
+    date: Jul 2025
+    detail: ""
+
+# Skills are what YOU have learnt. They are never inferred from repositories or their languages.
+# No proficiency numbers (the validator rejects them). `status` is one of: used, learning.
+# `evidence` is a short note on where you learnt or practised it. Empty groups are hidden:
+# add items here as you learn them (databases, frameworks, cloud, ...).
+skills:
+  - id: languages
+    label: Programming languages
+    items:
+      - { name: Python, status: used, evidence: "academic course; Python-Works repository" }
+      - { name: C++, status: used, evidence: "listed on previous portfolio" }
+      - { name: JavaScript, status: used, evidence: "video course; HTML-CSS-JS-Works repository" }
+      - { name: HTML and CSS, status: used, evidence: "video course; HTML-CSS-JS-Works repository" }
+  - id: ml
+    label: Machine learning
+    items:
+      - { name: ML fundamentals, status: learning, evidence: "B.Tech coursework" }
+  - id: data
+    label: Data science
+    items:
+      - { name: Data science concepts, status: learning, evidence: "B.Tech coursework" }
+  - id: frameworks
+    label: Frameworks and libraries
+    items: []
+  - id: databases
+    label: Databases
+    items: []
+  - id: tools
+    label: Developer tools
+    items:
+      - { name: Git and branching, status: used, evidence: "Introduction-to-Git-and-GitHub repository" }
+      - { name: GitHub, status: used, evidence: "open-source contributions; Hacktoberfest 2025" }
+  - id: cloud
+    label: Cloud and deployment
+    items: []

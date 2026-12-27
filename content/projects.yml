@@ -1,0 +1,52 @@
+# Your projects. You write the text; the "Update Portfolio" workflow only adds LIVE facts from GitHub
+# (last push, stars, forks, archived). It never sets a project's description, skills or stack.
+#
+# repo      owner/name on GitHub (required)
+# title     display name (required)
+# summary   your own description, max 600 characters (required)
+# status    active | ongoing | completed | in-progress | archived | experimental (required;
+#           shown as "archived" automatically if GitHub says the repo is archived)
+# featured  true/false (required)
+# skills    OPTIONAL: what YOU learned or practised in this project (not the tools it was generated with)
+# tags      OPTIONAL: for the tag filter
+# links     OPTIONAL: github (defaults to the repo), live, demo, docs
+- repo: Jaswanth-Kumar-2007/AutoML
+  title: AutoML Platform
+  summary: >-
+    Upload a CSV, pick a target, and run a visual 14-stage machine-learning
+    pipeline: inspection, cleaning, preprocessing, feature engineering,
+    splitting, model recommendation, training, tuning, evaluation, comparison
+    and export. Includes a library of 62 algorithms with interactive demos.
+  status: active
+  featured: true
+  tags: [ml]
+- repo: Jaswanth-Kumar-2007/Resume_Portfolio
+  title: Neural Intelligence Portfolio
+  summary: >-
+    This site: a 3D neural-brain hero, an educational neural-network
+    visualiser with real forward and backward passes, a Markdown blog and a
+    manually triggered content-update workflow.
+  status: active
+  featured: true
+  tags: [web]
+- repo: Jaswanth-Kumar-2007/Python-Works
+  title: Python Works
+  summary: Problems and exercises solved in Python while learning the language through coursework.
+  status: ongoing
+  featured: false
+  skills: [Python, Problem solving]
+  tags: [learning]
+- repo: Jaswanth-Kumar-2007/HTML-CSS-JS-Works
+  title: HTML, CSS and JavaScript Works
+  summary: Front-end practice projects built while following a video course.
+  status: completed
+  featured: false
+  skills: [HTML, CSS, JavaScript]
+  tags: [web, learning]
+- repo: Jaswanth-Kumar-2007/Introduction-to-Git-and-GitHub
+  title: Introduction to Git and GitHub
+  summary: Notes and practice with Git commands and branching.
+  status: completed
+  featured: false
+  skills: [Git, GitHub, Branching]
+  tags: [tools, learning]

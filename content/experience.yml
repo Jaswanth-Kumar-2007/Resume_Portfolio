@@ -1,0 +1,20 @@
+# Your experience. Edit this file, then run the "Update Portfolio" workflow with scope "experience" (or "all").
+# Newest first. Only list what is true: nothing is generated or inferred.
+- id: iit-bhilai-student
+  role: Undergraduate student
+  org: Indian Institute of Technology (IIT) Bhilai
+  type: Education
+  period: Jul 2025 – present
+  location: Chhattisgarh, India (on-site)
+  points:
+    - Pursuing a B.Tech in Data Science and Artificial Intelligence.
+    - Building programming skills, particularly in Python, and exploring data science and AI concepts.
+- id: hacktoberfest-2025
+  role: Open-source contributor
+  org: Hacktoberfest 2025
+  type: Open source
+  period: Oct 2025
+  location: Remote
+  points:
+    - Had six pull requests accepted.
+    - Earned the Hacktoberfest "Super Contributor" badge.

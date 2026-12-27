@@ -1,0 +1,8 @@
+import { $, h } from "../lib/dom";
+import type { Profile } from "../types";
+
+export function renderAbout(p: Profile): void {
+  $("#about-body").replaceChildren(...p.about.paragraphs.map((t) => h("p", {}, t)));
+  $("#about-interests").replaceChildren(...p.about.interests.map((t) => h("li", { class: "chip" }, t)));
+  $("#about-goal").textContent = p.about.goals;
+}

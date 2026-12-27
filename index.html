@@ -1,221 +1,156 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resume-Portfolio</title>
-    <link href="style.css" rel="stylesheet">
-    <link rel="icon" href="Assets/JK.png" type="image/png">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.dots.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>%NAME% — AI / ML and Software Engineering Portfolio</title>
+  <meta name="description" content="%NAME%: B.Tech student in Data Science and Artificial Intelligence at IIT Bhilai. Machine learning, software engineering, projects, writing and open-source activity." />
+  <meta name="theme-color" content="#08090B" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="canonical" href="%SITE_URL%/" />
+  <link rel="icon" type="image/png" href="/Assets/og.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="%NAME% — AI / ML and Software Engineering" />
+  <meta property="og:description" content="%HEADLINE%. Projects, neural-network explainers and writing." />
+  <meta property="og:url" content="%SITE_URL%/" />
+  <meta property="og:image" content="%SITE_URL%/Assets/og.png" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Person","name":"%NAME%","url":"%SITE_URL%/","jobTitle":"%HEADLINE%","affiliation":{"@type":"CollegeOrUniversity","name":"Indian Institute of Technology Bhilai"},"sameAs":["https://github.com/Jaswanth-Kumar-2007","https://www.linkedin.com/in/jaswanth-kumar-kamireddi-86ba09373/"]}
+  </script>
 </head>
 <body>
-    <div id="mobile">
-        <div id="mobile-header">
-            <a href="#mobile-home"><img id="menu-jk-logo" src="Assets/JK-Mobile-Logo.png"></a>
-            <button id="menu-btn">☰</button>
-            <div id="mobile-menu">
-                <a href="#mobile-home">Home</a>
-                <a href="#mobile-aboutme">About Me</a>
-                <a href="#mobile-education">Education</a>
-                <a href="#mobile-skills">Skills</a>
-                <a href="#mobile-experience">Experience</a>
-                <a href="#mobile-contactme">Contact Me</a>
-            </div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#home" aria-label="%NAME% — home"><span class="brand-mark" aria-hidden="true">JK</span><span class="brand-name">%NAME%</span></a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span><span></span></button>
+    <nav id="nav-links" class="nav-links" aria-label="Primary">
+      <a href="#about">About</a>
+      <a href="#lab">Neural Lab</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#experience">Experience</a>
+      <a href="#education">Education</a>
+      <a href="#writing">Writing</a>
+      <a href="#github">GitHub</a>
+      <a href="#contact" class="nav-cta">Contact</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="home-view">
+      <section class="hero" id="home" aria-labelledby="hero-title">
+        <div class="hero-stage" id="brain-stage" aria-hidden="true">
+          <canvas id="brain-canvas"></canvas>
+          <svg class="brain-fallback" id="brain-fallback" viewBox="0 0 200 160" role="presentation" focusable="false"></svg>
         </div>
-        <div id="mobile-home">
-            <div id="mobile-home-container1">
-                <div id="mobile-profile-1">
-                    <input  id="mobile-home-display" value="🚀 My Journey" readonly>
-                    <img id="mobile-jk-logo" src="Assets/JK-Logo.png" alt="logo" width="512px" height="512px">
-                    <p id="mobile-welcome-text">Hi , I'm <br><span>Jaswanth Kumar</span></p>
-                    <p id="mobile-home-text">Passionate developer</p>
-                    <a id="mobile-resume" href="Assets/Jaswanth_Kumar_Resume.pdf" download="Jaswanth_Kumar_Resume">
-                        Download Resume
-                    </a>
-                    <!-- | Problem solver | Lifelong learner -->
-                    <div id="mobile-link-section">
-                        <button id="mobile-github"><img src="Assets/github.png" alt="github"></button>
-                        <button id="mobile-instagram"><img src="Assets/instagram.png" alt="instagram"></button>
-                        <button id="mobile-linkedin"><img src="Assets/linkedin.png" alt="linkedin"></button>
-                    </div>
-                </div>
-                <div id="mobile-profile-2">
-                </div>
-            </div>
-        </div>  
-        <div id="mobile-aboutme">
-            <h1>About Me</h1>
-            <div id="mobile-aboutme-container">
-                <p id="mobile-home-para">I am currently pursuing a Bachelor of Technology (B.Tech) in <span class="highlight">Data Science and Artificial Intelligence </span>at the Indian Institute of Technology (IIT) Bhilai, starting from July 2025. I am focused on building a strong foundation in <span class="highlight">programming, data structures, machine learning, and core computer science concepts.</span>
-                                        <br>Through my academic journey, I aim to develop both theoretical understanding and practical experience in modern technologies. I actively explore areas such as <span class="highlight">web development, data analysis, and emerging AI tools </span>to strengthen my technical skill set. I am passionate about continuous learning and enjoy building projects that help me apply concepts to real-world problems while improving my problem-solving abilities.</p>
-            </div>
+        <div class="hero-copy">
+          <p class="eyebrow reveal">Data Science and AI · IIT Bhilai</p>
+          <h1 id="hero-title" class="reveal">Jaswanth Kumar</h1>
+          <p class="hero-role reveal">AI / ML <span class="sep">+</span> Software Engineering<span class="rotator" id="rotator" aria-live="off"></span></p>
+          <p class="hero-lede reveal" id="hero-lede"></p>
+          <div class="hero-actions reveal">
+            <a class="btn btn-primary" href="#projects">View projects</a>
+            <a class="btn" id="hero-github" href="https://github.com/Jaswanth-Kumar-2007" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="btn" id="hero-resume" href="/Assets/Jaswanth_Kumar_Resume.pdf" download>Resume</a>
+            <a class="btn btn-ghost" href="#contact">Contact</a>
+          </div>
         </div>
-        <div id="mobile-education">
-            <h1>Education</h1>
-            <div id="mobile-college">
-                <h2>College</h2>
-                <br>
-                <p>I am currently pursuing a Bachelor of Technology (B.Tech) in <span class="highlight">Data Science and Artificial Intelligence </span> the Indian Institute of Technology, Bhilai, starting from July 2025. I am actively building programming skills, particularly in Python, and exploring various concepts related to data science and artificial intelligence to strengthen my technical expertise.</p>
-                <div id="mobile-skill-section">
-                    <input class="mobile-skill-bar" value="Python" readonly>
-                    <input class="mobile-skill-bar" value="Git" readonly>
-                    <input class="mobile-skill-bar" value="GitHub" readonly>
-                </div>            
-            </div>
-            <div id="mobile-school">
-                <h2>School</h2>
-                <br>
-                <p>I completed my 10th grade from <span class="highlight">Sri Chaitanya Techno School </span> under the State Board of Secondary Education (SSC) during the academic year July 2022 to May 2023. I successfully achieved a grade of 96.67%, scoring 580 out of 600 marks.</p>
-                <div id="mobile-skill-section">
-                    <input class="mobile-skill-bar" value="Maths" readonly>
-                    <input class="mobile-skill-bar" value="Physics" readonly>
-                    <input class="mobile-skill-bar" value="Chemistry" readonly>
-                </div>
-            </div>
+        <a class="scroll-cue" href="#about" aria-label="Scroll to About"><span></span></a>
+      </section>
+
+      <section id="about" class="section" aria-labelledby="about-title">
+        <div class="wrap about-grid">
+          <figure class="portrait"><img src="/Assets/profile.webp" alt="Portrait of Jaswanth Kumar" width="460" height="460" loading="lazy" decoding="async" /></figure>
+          <div>
+            <p class="kicker">01 — About</p>
+            <h2 id="about-title">Curious about how machines learn.</h2>
+            <div id="about-body" class="prose"></div>
+            <ul class="chips" id="about-interests" aria-label="Interests"></ul>
+            <div class="goal"><span class="goal-label">Professional goal</span><p id="about-goal"></p></div>
+          </div>
         </div>
-        <div id="mobile-skills">
-            <h1>Skills</h1>
-            <div id="mobile-programming-languages">
-                <h2>Programming Languages</h2>
-                <ul>
-                    <li>Python</li>
-                    <li>C++</li>
-                </ul>
-            </div>
-            <div id="mobile-web-development">
-                <h2>Web Development</h2>
-                <ul>
-                    <li>HTML</li>
-                    <li>CSS</li>
-                    <li>JavaScript</li>
-                </ul>
-            </div>
-            <div id="mobile-tools-version">
-                <h2>Tools & Version Control</h2>
-                <ul>
-                    <li>Git</li>
-                    <li>GitHub</li>
-                </ul>
-            </div>
+      </section>
+
+      <section id="lab" class="section section-alt" aria-labelledby="lab-title">
+        <div class="wrap">
+          <p class="kicker">02 — Neural Lab</p>
+          <h2 id="lab-title">A small neural network, computed live.</h2>
+          <p class="lede">This is a real 3 → 5 → 4 → 2 network with fixed weights, running in your browser. Pick a view to see what each stage does. The numbers come from the forward and backward formulas, not from a pre-made animation.</p>
+          <div id="lab-root"></div>
         </div>
-        <div id="mobile-experience">
-            <h1>Experience</h1>
-            <div id="mobile-undergraduate">
-                <h2>Undergraduate Student</h2>
-                <br>
-                <h3>Indian Institute of Technology, Bhilai</h3>
-                <p><strong>Duration:</strong> Jul 2025 – Present</p>
-                <p><strong>Location:</strong> Chhattisgarh, India (On-site)</p>
-                <p>
-                    I am currently pursuing a Bachelor of Technology (B.Tech) in Data Science and Artificial Intelligence at <span class="highlight">IIT Bhilai. </span>
-                    Through this program, I am building strong foundations in programming, data analysis, and problem solving while 
-                    developing practical skills in Python and modern computing technologies.
-                </p>
-            </div>
-            <div id="mobile-hacktoberfest">
-                <h2>Open Source Contributor</h2>
-                <br>
-                <h3>Hacktoberfest 2025</h3>
-                <p><strong>Duration:</strong> Oct 2025</p>
-                <p><strong>Location:</strong> Remote</p>
-                <ul>
-                    <li>Completed 6 accepted pull requests across global open-source repositories.</li>
-                    <li>Collaborated with developers worldwide using Git and GitHub.</li>
-                    <li>Improved project documentation and fixed issues in repositories.</li>
-                    <li>Earned the Hacktoberfest <span class="highlight">“Super Contributor” </span> badge.</li>
-                </ul>
-            </div>
+      </section>
+
+      <section id="skills" class="section" aria-labelledby="skills-title">
+        <div class="wrap">
+          <p class="kicker">03 — Skills</p>
+          <h2 id="skills-title">What I work with.</h2>
+          <p class="lede">Grouped by area. There are no proficiency scores: each skill says whether I have <em>used</em> it in a project or am still <em>learning</em> it, and where you can see it.</p>
+          <div id="skills-root"></div>
         </div>
-        <div id="mobile-contactme">
-            <h1>Contact Me</h1>
-            <form id="mobile-form-contactme">
-                <label>Name:</label>
-                <input type="text" placeholder="Enter your Name" required>
-                <label>Email ID:</label>
-                <input type="email" placeholder="Enter your EmailID" required>
-                <input class="mobile-contact-submit" type="submit" value="Enter">
-                <p class="mobile-mail-id">Mail to <span class="highlight">jaswanthkumarkamireddi@gmail.com </span><br> It won't Work 😅</p>
-            </form>
-            <p>&copy; <span class="highlight">All CopyRigths Reserved 2007;</span></p>
+      </section>
+
+      <section id="projects" class="section" aria-labelledby="projects-title">
+        <div class="wrap">
+          <p class="kicker">04 — Projects</p>
+          <h2 id="projects-title">Selected work.</h2>
+          <div id="projects-root"></div>
         </div>
-        <div id="mobile-footer">
-            <p>❤️ Made by KJK</p>
+      </section>
+
+      <section id="experience" class="section section-alt" aria-labelledby="exp-title">
+        <div class="wrap">
+          <p class="kicker">05 — Experience</p>
+          <h2 id="exp-title">What I have done so far.</h2>
+          <div id="experience-root"></div>
         </div>
+      </section>
+
+      <section id="education" class="section" aria-labelledby="edu-title">
+        <div class="wrap">
+          <p class="kicker">06 — Education and achievements</p>
+          <h2 id="edu-title">Where I study, and what I have done.</h2>
+          <div id="education-root"></div>
+        </div>
+      </section>
+
+      <section id="writing" class="section section-alt" aria-labelledby="writing-title">
+        <div class="wrap">
+          <p class="kicker">07 — Writing</p>
+          <h2 id="writing-title">Notes and explainers.</h2>
+          <div id="writing-root"></div>
+        </div>
+      </section>
+
+      <section id="github" class="section" aria-labelledby="gh-title">
+        <div class="wrap">
+          <p class="kicker">08 — GitHub activity</p>
+          <h2 id="gh-title">Open-source footprint.</h2>
+          <div id="github-root" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="contact" class="section section-alt" aria-labelledby="contact-title">
+        <div class="wrap">
+          <p class="kicker">09 — Contact</p>
+          <h2 id="contact-title">Let’s talk.</h2>
+          <div id="contact-root"></div>
+        </div>
+      </section>
     </div>
-    <div id="header">
-        <a href="#home">Home</a>
-        <a href="#aboutme">About Me</a>
-        <a href="#skills">Skills</a>
-        <!--<a href="#projects" class="link">Projects</a>-->
-        <a href="#contactme">Contact Me</a>
+
+    <article id="post-view" class="post-view" hidden tabindex="-1"></article>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <p>© <span id="year"></span> Jaswanth Kumar. All rights reserved.</p>
+      <p class="muted">Built with TypeScript, Vite and Three.js.</p>
     </div>
-    <div id="home">
-        <video id="vid" loop autoplay muted>
-            <source src="Assets/beach.mp4">
-        </video>
-        <div id="home-bar">
-            <input  id="home-display" value="🚀 My Journey" readonly>
-            <p id="home-text">Welcome to KJK Portfolio</p>
-            <p id="home-para">I am Currently Pursuing DSAI , B.Tech in IIT Bhilai</p>
-        </div>
-    </div>
-    <div id="aboutme">
-        <div id="aboutme-pic">
-            <img src="Assets/Profile Picture.jpg" alt="Profile Picture" width="460px" height="460px">
-        </div>
-        <div id="aboutme-text">
-            <p>Hi , I am <span>Jaswanth Kumar</span> , I am Currently Pursuing Data Science and Artificial Intelligence in IIT Bhilai . My Graduation Year is 2029 . I am Interested in Problem Solving and Development . I am Curious to Learn on New Aspects . I Completed my School Age from Sri Chaitanya Techno School and I completed My Intermediate from Sri Chaitanya College . </p>
-        </div>
-    </div>
-    <div id="skills">
-        <div class="skill-bar">
-            <h2>Python</h2>
-            <p>I gained my Python Sills from My Academic Course and I solved so Many Problems with Python Code.</p>
-            <p>Click this ➡️ <a href="https://github.com/Jaswanth-Kumar-2007/Python-Works" class="link" target="_blank">Python Works</a> <br> to Check out My Python Skills</p>
-        </div>
-        <div class="skill-bar">
-            <h2>HTML,CSS,JavaScript</h2>
-            <p>I gained my HTML , CSS , JavaScript Sills from the Youtube Course for the Project</p>
-            <p>Click this ➡️ <a href="https://github.com/Jaswanth-Kumar-2007/HTML-CSS-JS-Works" class="link" target="_blank">HTML-Projects</a> to Check out My HTML , CSS, JavaScript Skills</p>
-        </div>
-        <div class="skill-bar">
-            <h2>Git & Github</h2>
-            <p>I gained my Hit and Github Skills and I done Branching to the Projects Can Be See in My Github Account</p>
-            <p>Click this ➡️ <a href="https://github.com/Jaswanth-Kumar-2007/Introduction-to-Git-and-GitHub" class="link" target="_blank">Git & GitHub</a> to Check out the Git Commands and My GitHub Repo</p>
-        </div>
-    </div>
-    <!--<div id="projects">
-        <p>Projects</p>
-    </div>-->
-    <div id="contactme">
-        <h2>Contact Me ⬇️</h2>
-        <div id="contactme-bar">
-            <a href="https://www.instagram.com/kjk._.06/" class="link"  target="_blank"><img class="contactme-img" src="Assets/windows-instagram.png" alt="instagram" width="512px" height="512px"></a>
-            <a href="https://github.com/Jaswanth-Kumar-2007" class="link" target="_blank"><img class="contactme-img" src="Assets/windows-github.png" alt="github" width="512px" height="512px"></a>
-            <a href="https://www.linkedin.com/in/jaswanth-kumar-kamireddi-86ba09373/" class="link" target="_blank"><img class="contactme-img" src="Assets/windows-linkedin.png" alt="linkedin" width="512px" height="512px"></a>
-        </div>
-    </div>
-    <div id="footer">
-        <p>&copy; All CopyRigths Reserved ;</p>
-    </div>
-    <div id="loader">
-        <div id="circle"></div>
-        <p>Loading Wait a Minute...</p>
-    </div>
-    <script src="script.js"></script>
-    <script>
-    window.onload = function() {
-    VANTA.DOTS({
-        el: "#mobile-home",
-        mouseControls: true,
-        touchControls: true,
-        gyroControls: false,
-        color: 0xededed,
-        color2: 0xffffff,
-        showLines: false
-    });
-    }
-    </script>
+  </footer>
+
+  <noscript><p class="noscript">This portfolio needs JavaScript for its interactive sections. GitHub: <a href="https://github.com/Jaswanth-Kumar-2007">Jaswanth-Kumar-2007</a>. Resume: <a href="/Assets/Jaswanth_Kumar_Resume.pdf">PDF</a>.</p></noscript>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
