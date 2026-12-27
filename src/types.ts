@@ -3,8 +3,9 @@ export interface Profile {
   links: { github: string; linkedin: string; instagram?: string; email?: string };
   about: { tagline?: string; paragraphs: string[]; facts?: { label: string; value: string }[]; interests: string[]; goals: string };
   education: { id: string; level: string; title: string; institution: string; period: string; detail: string; cgpa?: string | null; score?: string }[];
-  skills: SkillGroup[];
+  skills: SkillGroup[]; achievements?: Achievement[];
 }
+export interface Achievement { id: string; title: string; medal?: string; rank?: string; event?: string; description: string; link?: string }
 export interface SkillItem { name: string }
 export interface SkillGroup { id: string; label: string; items: SkillItem[] }
 export type ProjectStatus = "active" | "ongoing" | "completed" | "in-progress" | "archived" | "experimental";

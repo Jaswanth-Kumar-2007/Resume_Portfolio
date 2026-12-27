@@ -69,6 +69,17 @@ education:
     period: ""
     detail: Completed at Sri Chaitanya College (details such as marks not published on the previous site).
 
+# Achievements. Optional `link` opens as a GitHub button. It points at your GitHub profile for now:
+# replace it with the repository URL when you have one (e.g. https://github.com/Jaswanth-Kumar-2007/<repo>).
+achievements:
+  - id: inter-iit-tech-meet-15
+    title: Inter IIT Tech Meet 15.0
+    medal: Silver Medalist
+    rank: "2nd of 23 IITs"
+    event: Adobe problem statement · Mid-Preparation
+    description: Secured 2nd rank among 23 IITs in the Inter IIT Tech Meet, competing in the Mid-Preparation problem statement by Adobe.
+    link: https://github.com/Jaswanth-Kumar-2007
+
 # Skills are what YOU work with. Plain names only: no levels, no percentages, no "used / learning" flags.
 # Empty groups are hidden. Add a skill by adding a name under the right group.
 skills:

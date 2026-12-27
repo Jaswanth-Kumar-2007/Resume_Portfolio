@@ -183,7 +183,7 @@ export function buildBrainMesh(lite: boolean): BrainMesh {
 const VERT = /* glsl */ `
   attribute vec2 aUv; attribute float aGrid; attribute float aFold; attribute vec3 aCenter; attribute vec3 aDir; attribute float aSpin;
   uniform float uIntro, uHover, uAspect, uRadius; uniform vec2 uMouse; uniform vec2 uGrid;
-  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade;
+  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade; varying vec3 vPos;
   mat3 rotAxis(vec3 a, float t) {
     float s = sin(t), c = cos(t), o = 1.0 - c;
     return mat3(o*a.x*a.x + c, o*a.x*a.y + s*a.z, o*a.z*a.x - s*a.y,
@@ -201,13 +201,14 @@ const VERT = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vN = normalize(normalMatrix * normal);
     vV = -mv.xyz;
+    vPos = position;
     vUv = aUv; vGrid = aGrid; vFold = aFold; vFade = clamp(amt * 0.6, 0.0, 0.85);
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */ `
   precision highp float;
-  uniform vec3 uBase, uRim, uLine; uniform float uReveal; uniform vec2 uGrid;
-  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade;
+  uniform vec3 uBase, uRim, uLine; uniform float uReveal, uTime; uniform vec2 uGrid;
+  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade; varying vec3 vPos;
   void main() {
     vec3 n = normalize(vN), v = normalize(vV);
     vec3 key = normalize(vec3(-0.5, 0.65, 0.75)), fill = normalize(vec3(0.7, -0.1, 0.5)), back = normalize(vec3(0.2, 0.5, -0.9));
@@ -216,17 +217,20 @@ const FRAG = /* glsl */ `
     float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
     float ao = mix(0.5, 1.0, smoothstep(0.05, 0.9, vFold));
     vec3 col = uBase * (0.16 + 0.75 * dif + 0.2 * wrap) * ao;
-    col += uRim * rim * (0.55 + 0.6 * max(dot(n, back), 0.0));
+    col += uRim * rim * (0.7 + 0.7 * max(dot(n, back), 0.0));
     // quad-mesh lines drawn on the mesh edges
     vec2 g = abs(fract(vUv - 0.5) - 0.5) / max(fwidth(vUv), vec2(1e-4));
     float line = 1.0 - min(min(g.x, g.y), 1.0);
     col = mix(col, uLine * ao, line * 0.62 * vGrid);
+    // a band of white light sweeps across the cortex and lights the mesh lines as it passes
+    float band = pow(max(0.0, sin(vPos.z * 2.1 + vPos.y * 1.2 - uTime * 1.0)), 16.0);
+    col += vec3(1.0) * (line * vGrid * band * 1.7 + band * 0.05) * (1.0 - vFade);
     float a = uReveal * (1.0 - vFade * 0.55);
     gl_FragColor = vec4(col, a);
   }`;
 
-const BASE = new Color("#c6c8ca");
-const RIM = new Color("#7fb6ff");
+const BASE = new Color("#cfcfcf");
+const RIM = new Color("#ffffff");
 const LINEC = new Color("#202326");
 const BASE_YAW = -Math.PI / 2 + 0.28;     // lateral view: the front of the brain points toward the text
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -250,7 +254,7 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
   const shared = { uIntro: { value: 1 }, uHover: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.6 }, uMouse: { value: new Vector2(9, 9) } };
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: true,
-    uniforms: { ...shared, uReveal: { value: 0 }, uBase: { value: BASE }, uRim: { value: RIM }, uLine: { value: LINEC }, uGrid: { value: new Vector2(1, 1) } },
+    uniforms: { ...shared, uReveal: { value: 0 }, uTime: { value: 0 }, uBase: { value: BASE }, uRim: { value: RIM }, uLine: { value: LINEC }, uGrid: { value: new Vector2(1, 1) } },
   });
   const brain = new Mesh(mesh.geometry, material);
   brain.frustumCulled = false;
@@ -310,7 +314,7 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
     const reveal = opts.reducedMotion ? 1 : easeOut(el / 1.6);
     const intro = opts.reducedMotion ? 0 : 1 - easeOut(el / 3.4);
     shared.uIntro.value = intro;
-    material.uniforms.uReveal!.value = reveal;
+    material.uniforms.uReveal!.value = reveal; material.uniforms.uTime!.value = el;
     // scatter eases in quickly and merges back more slowly
     const k = 1 - Math.exp(-dt * (hoverTarget > shared.uHover.value ? 7 : 3.2));
     shared.uHover.value += (hoverTarget - shared.uHover.value) * k;

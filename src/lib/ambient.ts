@@ -14,9 +14,9 @@ export function mountAmbient(canvas: HTMLCanvasElement, reduced: boolean): void 
       const a = pts[i]!;
       for (let j = i + 1; j < N; j++) {
         const b = pts[j]!, d = Math.hypot((a.x - b.x) * W, (a.y - b.y) * H);
-        if (d < L) { ctx.strokeStyle = `rgba(150,215,230,${(1 - d / L) * 0.09})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke(); }
+        if (d < L) { ctx.strokeStyle = `rgba(255,255,255,${(1 - d / L) * 0.09})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke(); }
       }
-      ctx.fillStyle = "rgba(170,225,240,0.28)"; ctx.beginPath(); ctx.arc(a.x * W, a.y * H, a.r, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.3)"; ctx.beginPath(); ctx.arc(a.x * W, a.y * H, a.r, 0, 7); ctx.fill();
     }
   };
   const loop = () => { draw(); raf = requestAnimationFrame(loop); };

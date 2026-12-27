@@ -1,35 +1,33 @@
-# Experience: project development and positions. Only verified entries.
-# Edit this file, then run "Update Portfolio" with scope "experience" (or "all").
-# category: any heading you like; entries with the same category are grouped. Education lives in profile.yml.
-- id: project-kairo
-  category: Project development
-  role: Author — Kairo
-  org: Personal project
-  period: Dec 2026 – present
+# Experience, transcribed from your LinkedIn positions. Newest first, shown top to bottom on the timeline.
+# To import from LinkedIn instead: put Positions.csv in content/linkedin/ and run "Update Portfolio" (scope "experience" or "all").
+# Fields: id, category, role, org, period, location (optional), points (optional).
+- id: openlake-mentor
+  category: Work experience
+  role: Mentor (Web Dev)
+  org: OpenLake IIT Bhilai · Full-time
+  period: Apr 2026 – Present
   points:
-    - A cross-platform productivity system (web, Android, desktop, extension).
-  project: Jaswanth-Kumar-2007/Kairo
-- id: project-orbive
-  category: Project development
-  role: Author — Orbive
-  org: Personal project
-  period: Dec 2026 – present
+    - Contributing to projects and organising events in the Web Development domain.
+    - "Skills: MERN Stack."
+- id: dsai-club-member
+  category: Work experience
+  role: Member
+  org: Data Science and Artificial Intelligence Club, IIT Bhilai · Full-time
+  period: Aug 2026 – Present
+  location: Bhilai, Chhattisgarh, India · On-site
+- id: gdg-core-member
+  category: Work experience
+  role: Core Member
+  org: Google Developers Group IIT Bhilai · Full-time
+  period: Apr 2026 – Present
   points:
-    - A voice-first AI assistant for Android.
-  project: Jaswanth-Kumar-2007/Orbive
-- id: project-job-radar
-  category: Project development
-  role: Author — Job Radar
-  org: Personal project
-  period: Dec 2026 – present
+    - Google Developer Group.
+- id: gssoc-26
+  category: Work experience
+  role: GSSOC'26 - Open Source Contributor
+  org: GirlScript Summer of Code · Part-time
+  period: May 2026 – Sep 2026
+  location: India · Remote
   points:
-    - A job aggregator with deadline accuracy and a failover database design.
-  project: Jaswanth-Kumar-2007/Job-Radar
-- id: project-automl
-  category: Project development
-  role: Author — AutoML Platform
-  org: Personal project
-  period: Dec 2026 – present
-  points:
-    - A visual 14-stage machine-learning pipeline with a 62-algorithm library.
-  project: Jaswanth-Kumar-2007/AutoML
+    - Contributed to open-source projects through GitHub as part of GSSoC 2026.
+    - Worked on issues, implemented improvements, and submitted Pull Requests.

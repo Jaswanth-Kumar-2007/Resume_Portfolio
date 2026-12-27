@@ -52,6 +52,10 @@ export function validateProfile(p) {
     ids.add(ed.id);
   }
   if (p.about?.facts !== undefined && !(isArr(p.about.facts) && p.about.facts.every((x) => isStr(x?.label) && isStr(x?.value)))) e.push("profile: about.facts need label and value");
+  if (p.achievements !== undefined) {
+    if (!isArr(p.achievements)) e.push("profile: achievements must be a list");
+    for (const a of p.achievements ?? []) if (!isStr(a?.id) || !isStr(a?.title) || !isStr(a?.description)) e.push("profile: each achievement needs id, title and description");
+  }
   if (!isArr(p.skills) || p.skills.length === 0) e.push("profile: skills must be a non-empty list");
   for (const g of p.skills ?? []) {
     if (!isStr(g.id) || !isStr(g.label) || !isArr(g.items)) e.push(`profile: skill group needs id, label and items`);

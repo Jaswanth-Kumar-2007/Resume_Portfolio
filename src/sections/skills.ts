@@ -3,7 +3,7 @@ import { layoutGraph, relatedSet, type GNode } from "../lib/graph3d";
 import { linkSkills } from "../lib/skills";
 import type { Profile, Project, SkillGroup } from "../types";
 
-const CYAN = "92,236,255", TEAL = "58,200,214", INK = "236,246,250";
+const CYAN = "255,255,255", TEAL = "200,200,200", INK = "255,255,255";
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mulberry = (seed: number) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -142,15 +142,15 @@ export function renderSkills(p: Profile, projects: Project[]): void {
       if (n.kind === "ambient") continue;
       const font = n.kind === "project" ? `500 ${14 * k}px "Newsreader Variable", Georgia, serif` : n.kind === "area" ? `600 ${12.5 * k}px "Inter Variable", system-ui, sans-serif` : n.kind === "hub" ? `600 ${11 * k}px "JetBrains Mono Variable", monospace` : `500 ${11.5 * k}px "Inter Variable", system-ui, sans-serif`;
       ctx.font = font;
-      if (n.kind === "hub") { ctx.textAlign = "center"; ctx.fillStyle = `rgba(4,10,16,${al})`; ctx.fillText(n.label, n.x, n.y + 3.6 * k); continue; }
+      if (n.kind === "hub") { ctx.textAlign = "center"; ctx.fillStyle = `rgba(0,0,0,${al})`; ctx.fillText(n.label, n.x, n.y + 3.6 * k); continue; }
       const label = n.label.length > 20 ? n.label.slice(0, 19) + "…" : n.label;
       const gap = r + 9 * k, tw = ctx.measureText(label).width;
       let right = n.x >= W / 2;
       if (right && n.x + gap + tw > W - 6) right = false; else if (!right && n.x - gap - tw < 6) right = true;
       ctx.textAlign = right ? "left" : "right";
       const tx = n.x + (right ? 1 : -1) * gap, ty = n.y + 4 * k;
-      ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = `rgba(3,6,12,${0.85 * al})`; ctx.strokeText(label, tx, ty);
-      ctx.fillStyle = `rgba(${n.kind === "skill" ? "190,225,232" : INK},${al})`; ctx.fillText(label, tx, ty);
+      ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = `rgba(0,0,0,${0.85 * al})`; ctx.strokeText(label, tx, ty);
+      ctx.fillStyle = `rgba(${n.kind === "skill" ? "200,200,200" : INK},${al})`; ctx.fillText(label, tx, ty);
     }
     canvas.style.cursor = hovered ? "pointer" : "default";
   };

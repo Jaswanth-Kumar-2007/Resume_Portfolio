@@ -18,9 +18,11 @@ import { renderExperience } from "./sections/experience";
 import { renderEducation } from "./sections/education";
 import { renderBlogList, renderPost } from "./sections/blog";
 import { renderGithub } from "./sections/github";
+import { renderAchievements } from "./sections/achievements";
 import { renderContact } from "./sections/contact";
 import { drawFallback } from "./brain/fallback";
 import { mountAmbient } from "./lib/ambient";
+import { playIntro } from "./lib/intro";
 import type { HotspotDef } from "./brain/brain";
 
 const profile = profileJson as unknown as Profile;
@@ -43,11 +45,13 @@ $("#meta-loc").textContent = profile.location;
 const mail = $("#tb-email") as HTMLAnchorElement;
 if (profile.links.email) mail.href = `mailto:${profile.links.email}`; else mail.href = "#contact";
 mountAmbient($<HTMLCanvasElement>("#ambient"), prefersReducedMotion());
+if (!prefersReducedMotion()) playIntro($<HTMLCanvasElement>("#intro-canvas"));
 renderAbout(profile);
 renderSkills(profile, projects.projects);
 renderProjects(projects);
 renderExperience(experience, projects.projects, openCaseStudy);
 renderEducation(profile);
+renderAchievements(profile);
 renderBlogList(posts);
 renderContact(profile);
 
@@ -63,6 +67,7 @@ const HOTSPOTS: HotspotDef[] = [
   { id: "education", label: "Education", href: "#education", target: [0.7, -0.45, -1.0] },
   { id: "github", label: "GitHub", href: "#github", target: [0.9, 0.5, 0.8] },
 ];
+const hotspots = HOTSPOTS.filter((x) => { const el = document.getElementById(x.id); return !!el && !el.hidden; });
 const hero = $("#home");
 const stage = $("#brain-stage");
 drawFallback($("#brain-fallback") as unknown as SVGElement);
@@ -75,18 +80,17 @@ if (hasWebGL()) {
     void import("./brain/brain")
       .then((m) => {
         const lite = innerWidth < 720 || (navigator.hardwareConcurrency ?? 8) <= 2;
-        m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots: HOTSPOTS, overlay: $("#hs-layer") });
+        m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots, overlay: $("#hs-layer") });
         stage.classList.add("ready");
         hero.classList.add("has-hotspots");
       })
       .catch(() => stage.classList.add("failed"));
   };
-  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 }); else setTimeout(start, 200);
+  window.setTimeout(start, prefersReducedMotion() ? 0 : 1700);          // the brain assembles as the opening curtain lifts
 } else stage.classList.add("failed");
 
 /* ---------- header pill, right-edge rail and scroll cue follow the section in view ---------- */
 const pills = [...document.querySelectorAll<HTMLElement>(".pn")], rails = [...document.querySelectorAll<HTMLElement>(".rl")];
-const railFill = $("#rail-fill");
 const secOf = (id: string) => (id === "github" ? "projects" : id);
 function setActive(id: string): void {
   const s = secOf(id);
@@ -103,8 +107,6 @@ function onScroll(): void {
   ticking = true;
   requestAnimationFrame(() => {
     ticking = false;
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    railFill.style.setProperty("--p", String(Math.min(1, scrollY / max)));
     document.querySelectorAll(".corner").forEach((c) => c.classList.toggle("gone", scrollY > 80));
     document.body.classList.toggle("scrolled", scrollY > 40);
   });
