@@ -38,11 +38,11 @@ function vnoise(x: number, y: number, z: number): number {
 /** 1 on a gyral crest, 0 at the bottom of a sulcus. Sulci are the thin contour lines of a domain-warped noise field,
  *  which winds like real cortical folding instead of forming regular bumps. */
 function gyrus(x: number, y: number, z: number): number {
-  const wx = vnoise(x * 1.5 + 11.3, y * 1.5 + 2.7, z * 1.5 + 5.1) - 0.5;
-  const wy = vnoise(x * 1.5 + 4.2, y * 1.5 + 9.9, z * 1.5 + 1.3) - 0.5;
-  const wz = vnoise(x * 1.5 + 7.7, y * 1.5 + 3.1, z * 1.5 + 8.4) - 0.5;
+  const wx = vnoise(x * 1.5 + 41.3, y * 1.5 + 12.7, z * 1.5 + 25.1) - 0.5;
+  const wy = vnoise(x * 1.5 + 34.2, y * 1.5 + 29.9, z * 1.5 + 21.3) - 0.5;
+  const wz = vnoise(x * 1.5 + 57.7, y * 1.5 + 13.1, z * 1.5 + 38.4) - 0.5;
   const qx = x + wx * 0.95, qy = y + wy * 0.95, qz = z + wz * 0.95;
-  const n = 0.62 * vnoise(qx * 3.1, qy * 3.1, qz * 3.1) + 0.38 * vnoise(qx * 6.4 + 3, qy * 6.4 + 3, qz * 6.4 + 3);
+  const n = 0.62 * vnoise(qx * 3.1 + 9, qy * 3.1 + 4, qz * 3.1 + 7) + 0.38 * vnoise(qx * 6.4 + 13, qy * 6.4 + 3, qz * 6.4 + 23);
   const d = Math.abs(n - 0.5);
   return 1 - Math.exp(-((d / 0.07) ** 2));
 }
@@ -72,7 +72,7 @@ function hemisphere(raw: Raw, side: 1 | -1, U: number, V: number): void {
       const px = (lateral > 0 ? lateral * 0.72 * (1 + 0.1 * tb) : lateral * 0.72 * 0.26) * taper * frontal;
       const g = gyrus(Math.abs(px) * 1.35 + 0.31, y * 1.3 + 0.4, z * 1.12 + (side > 0 ? 0 : 3.7));
       const wide = lateral > 0 ? 1 : 0.35;                                         // keep the medial wall calm
-      const k = (1 - 0.085 * (1 - g) * wide + 0.02 * g * wide) * (1 - 0.12 * sylv * Math.max(0, lateral));
+      const k = (1 - 0.115 * (1 - g) * wide + 0.022 * g * wide) * (1 - 0.12 * sylv * Math.max(0, lateral));
       const yy = (y - 0.15 * tb * (dy < 0 ? 1 : 0.3)) * k * taper * frontal;
       raw.pos.push(side * (0.31 + px * k) , yy + 0.06, z * k);
       raw.uv.push(i, j);
@@ -93,9 +93,9 @@ function cerebellum(raw: Raw, U: number, V: number): void {
     for (let i = 0; i <= U; i++) {
       const ph = (i / U) * Math.PI * 2;
       const dx = Math.sin(th) * Math.cos(ph), dy = Math.cos(th), dz = Math.sin(th) * Math.sin(ph);
-      const folia = 1 + 0.018 * Math.sin(dy * 30 + Math.sin(dx * 3) * 1.2);
-      raw.pos.push(dx * 0.6 * folia, dy * 0.28 * folia - 0.64, dz * 0.42 * folia - 1.0);
-      raw.uv.push(i, j); raw.grid.push(0); raw.fold.push(0.85 + 0.15 * Math.sin(dy * 30 + Math.sin(dx * 3) * 1.2));
+      const folia = 1 + 0.012 * Math.sin(dy * 44 + Math.sin(dx * 3) * 1.2);
+      raw.pos.push(dx * 0.4 * folia, dy * 0.17 * folia - 0.6, dz * 0.27 * folia - 0.9);
+      raw.uv.push(i, j); raw.grid.push(0); raw.fold.push(0.8 + 0.2 * Math.sin(dy * 44 + Math.sin(dx * 3) * 1.2));
     }
   }
   for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
@@ -107,8 +107,8 @@ function cerebellum(raw: Raw, U: number, V: number): void {
 function stem(raw: Raw, U: number, V: number): void {
   const base = raw.pos.length / 3;
   for (let j = 0; j <= V; j++) {
-    const t = j / V, rad = 0.1 - 0.035 * t;
-    const cx = 0, cy = -0.44 - t * 0.6, cz = -0.22 - t * 0.28;
+    const t = j / V, rad = 0.075 - 0.025 * t;
+    const cx = 0, cy = -0.46 - t * 0.42, cz = -0.3 - t * 0.2;
     for (let i = 0; i <= U; i++) {
       const a = (i / U) * Math.PI * 2;
       raw.pos.push(cx + Math.cos(a) * rad * 1.05, cy, cz + Math.sin(a) * rad);
@@ -215,16 +215,18 @@ const FRAG = /* glsl */ `
     float dif = max(dot(n, key), 0.0) * 0.82 + max(dot(n, fill), 0.0) * 0.22;
     float wrap = 0.5 + 0.5 * dot(n, key);
     float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
-    float ao = mix(0.5, 1.0, smoothstep(0.05, 0.9, vFold));
-    vec3 col = uBase * (0.16 + 0.75 * dif + 0.2 * wrap) * ao;
+    float ao = mix(0.34, 1.0, smoothstep(0.05, 0.85, vFold));
+    vec3 col = uBase * (0.1 + 0.95 * dif + 0.16 * wrap) * ao;
     col += uRim * rim * (0.7 + 0.7 * max(dot(n, back), 0.0));
     // quad-mesh lines drawn on the mesh edges
     vec2 g = abs(fract(vUv - 0.5) - 0.5) / max(fwidth(vUv), vec2(1e-4));
     float line = 1.0 - min(min(g.x, g.y), 1.0);
-    col = mix(col, uLine * ao, line * 0.62 * vGrid);
+    float dens = max(fwidth(vUv.x), fwidth(vUv.y));            // cells shrink toward the poles: fade the lines there instead of blowing out
+    line *= 1.0 - smoothstep(0.22, 0.55, dens);
+    col = mix(col, uLine * ao, line * 0.46 * vGrid);
     // a band of white light sweeps across the cortex and lights the mesh lines as it passes
-    float band = pow(max(0.0, sin(vPos.z * 2.1 + vPos.y * 1.2 - uTime * 1.0)), 16.0);
-    col += vec3(1.0) * (line * vGrid * band * 1.7 + band * 0.05) * (1.0 - vFade);
+    float band = pow(max(0.0, sin(vPos.z * 1.7 + vPos.y * 1.1 - uTime * 0.8)), 28.0);
+    col += vec3(1.0) * (line * vGrid * band * 0.9 + band * 0.02) * (1.0 - vFade);
     float a = uReveal * (1.0 - vFade * 0.55);
     gl_FragColor = vec4(col, a);
   }`;

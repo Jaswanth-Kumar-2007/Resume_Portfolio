@@ -23,6 +23,7 @@ import { renderContact } from "./sections/contact";
 import { drawFallback } from "./brain/fallback";
 import { mountAmbient } from "./lib/ambient";
 import { playIntro } from "./lib/intro";
+import { mountScrollbar } from "./lib/scrollbar";
 import type { HotspotDef } from "./brain/brain";
 
 const profile = profileJson as unknown as Profile;
@@ -39,11 +40,6 @@ $("#hero-lede").textContent = profile.positioning;
 $("#year").textContent = String(new Date().getFullYear());
 $("#hero-year").textContent = String(new Date().getFullYear());
 $("#meta-loc").textContent = profile.location;
-($("#tb-github") as HTMLAnchorElement).href = profile.links.github;
-($("#tb-linkedin") as HTMLAnchorElement).href = profile.links.linkedin;
-($("#tb-cv") as HTMLAnchorElement).href = `/${profile.resume}`;
-const mail = $("#tb-email") as HTMLAnchorElement;
-if (profile.links.email) mail.href = `mailto:${profile.links.email}`; else mail.href = "#contact";
 mountAmbient($<HTMLCanvasElement>("#ambient"), prefersReducedMotion());
 if (!prefersReducedMotion()) playIntro($<HTMLCanvasElement>("#intro-canvas"));
 renderAbout(profile);
@@ -89,12 +85,22 @@ if (hasWebGL()) {
   window.setTimeout(start, prefersReducedMotion() ? 0 : 1700);          // the brain assembles as the opening curtain lifts
 } else stage.classList.add("failed");
 
-/* ---------- header pill, right-edge rail and scroll cue follow the section in view ---------- */
-const pills = [...document.querySelectorAll<HTMLElement>(".pn")], rails = [...document.querySelectorAll<HTMLElement>(".rl")];
+/* ---------- custom scrollbar with a hover menu, the icon rail, and scroll effects ---------- */
+mountScrollbar($("#sbar-track"), $("#sbar-thumb"));
+const menu = $("#sbar-menu");
+const SECTION_LABELS: [string, string][] = [["home", "Home"], ["about", "About"], ["skills", "Skills"], ["projects", "Projects"], ["experience", "Experience"], ["education", "Education"], ["achievements", "Achievements"], ["writing", "Writing"], ["contact", "Contact"]];
+for (const [id, label] of SECTION_LABELS) {
+  const sec = document.getElementById(id);
+  if (!sec || sec.hidden) continue;
+  const a = document.createElement("a");
+  a.className = "sm-item"; a.href = `#${id}`; a.dataset.sec = id; a.textContent = label;
+  menu.append(a);
+}
+const rails = [...document.querySelectorAll<HTMLElement>(".rl, .sm-item")];
 const secOf = (id: string) => (id === "github" ? "projects" : id);
 function setActive(id: string): void {
   const s = secOf(id);
-  for (const el of [...pills, ...rails]) { const on = el.dataset.sec === s; el.classList.toggle("on", on); if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); }
+  for (const el of rails) { const on = el.dataset.sec === s; el.classList.toggle("on", on); if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current"); }
 }
 const sectionIo = new IntersectionObserver((entries) => {
   for (const en of entries) if (en.isIntersecting) setActive(en.target.id);
@@ -107,8 +113,7 @@ function onScroll(): void {
   ticking = true;
   requestAnimationFrame(() => {
     ticking = false;
-    document.querySelectorAll(".corner").forEach((c) => c.classList.toggle("gone", scrollY > 80));
-    document.body.classList.toggle("scrolled", scrollY > 40);
+    document.documentElement.style.setProperty("--hp", String(Math.min(1, scrollY / Math.max(1, innerHeight * 0.9))));   // hero recedes as you scroll
   });
 }
 addEventListener("scroll", onScroll, { passive: true });
