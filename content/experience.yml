@@ -1,15 +1,6 @@
-# Experience: open source, project development and milestones. Only verified entries.
+# Experience: project development and positions. Only verified entries.
 # Edit this file, then run "Update Portfolio" with scope "experience" (or "all").
 # category: any heading you like; entries with the same category are grouped. Education lives in profile.yml.
-- id: hacktoberfest-2025
-  category: Open-source contributions
-  role: Hacktoberfest 2025 contributor
-  org: Hacktoberfest
-  period: Oct 2025
-  location: Remote
-  points:
-    - Had six pull requests accepted.
-    - Earned the "Super Contributor" badge.
 - id: project-kairo
   category: Project development
   role: Author — Kairo

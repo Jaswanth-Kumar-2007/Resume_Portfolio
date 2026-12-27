@@ -20,6 +20,7 @@ import { renderBlogList, renderPost } from "./sections/blog";
 import { renderGithub } from "./sections/github";
 import { renderContact } from "./sections/contact";
 import { drawFallback } from "./brain/fallback";
+import { mountAmbient } from "./lib/ambient";
 import type { HotspotDef } from "./brain/brain";
 
 const profile = profileJson as unknown as Profile;
@@ -41,6 +42,7 @@ $("#meta-loc").textContent = profile.location;
 ($("#tb-cv") as HTMLAnchorElement).href = `/${profile.resume}`;
 const mail = $("#tb-email") as HTMLAnchorElement;
 if (profile.links.email) mail.href = `mailto:${profile.links.email}`; else mail.href = "#contact";
+mountAmbient($<HTMLCanvasElement>("#ambient"), prefersReducedMotion());
 renderAbout(profile);
 renderSkills(profile, projects.projects);
 renderProjects(projects);
@@ -110,20 +112,6 @@ function onScroll(): void {
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
 
-/* ---------- the role under the name alternates between the two halves of the headline ---------- */
-{
-  const roles = profile.headline.split("+").map((r) => r.trim()).filter(Boolean);
-  const chip = $("#hero-role");
-  if (roles.length > 1 && !prefersReducedMotion()) {
-    let i = 0;
-    chip.textContent = roles[0] as string;
-    window.setInterval(() => {
-      chip.classList.add("swap");
-      window.setTimeout(() => { i = (i + 1) % roles.length; chip.textContent = roles[i] as string; chip.classList.remove("swap"); }, 320);
-    }, 3200);
-  }
-}
-
 /* ---------- lazy heavy parts ---------- */
 const whenVisible = (el: Element, fn: () => void, margin = "200px") => {
   const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); fn(); } }, { rootMargin: margin });
@@ -152,7 +140,7 @@ const homeView = $("#home-view"), postView = $("#post-view");
 
 /* ---------- sections arrive as you scroll ---------- */
 if (!prefersReducedMotion() && "IntersectionObserver" in window) {
-  const items = document.querySelectorAll<HTMLElement>("#home-view .section .wrap > *, .about-grid > *, .pcard, .exp-item, .gh-block > *");
+  const items = document.querySelectorAll<HTMLElement>("#home-view .section .wrap > *, .about-grid > *, .pcard, .tl2-item, .gh-block > *");
   items.forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--rd", String(i % 3)); });
   document.documentElement.classList.add("reveal-on");
   const rio = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });

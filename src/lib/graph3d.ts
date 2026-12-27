@@ -2,7 +2,7 @@ import type { Project, SkillGroup } from "../types";
 import type { SkillLinks } from "./skills";
 
 export type NodeKind = "hub" | "area" | "skill" | "project";
-export interface GNode { id: string; kind: NodeKind; label: string; x: number; y: number; z: number; status?: "used" | "learning"; area?: string }
+export interface GNode { id: string; kind: NodeKind; label: string; x: number; y: number; z: number; area?: string }
 export interface GEdge { a: string; b: string }
 export interface Graph3D { nodes: GNode[]; edges: GEdge[] }
 export interface Projected { sx: number; sy: number; scale: number; depth: number }
@@ -32,7 +32,7 @@ export function layoutGraph(groups: SkillGroup[], links: SkillLinks, projects: P
       const along = j - (m - 1) / 2, out = 0.8 + 0.2 * (j % 2), up = m === 1 ? 0.15 : (j % 2 ? 0.34 : -0.3) + ya * 0.3;
       const s: V = [a[0] + u[0] * out + t[0] * along * 0.62, a[1] + up, a[2] + u[2] * out + t[2] * along * 0.62];
       pos.set(item.name, s);
-      nodes.push({ id: item.name, kind: "skill", label: item.name, x: s[0], y: s[1], z: s[2], status: item.status, area: g.id });
+      nodes.push({ id: item.name, kind: "skill", label: item.name, x: s[0], y: s[1], z: s[2], area: g.id });
       edges.push({ a: g.id, b: item.name });
     });
   });

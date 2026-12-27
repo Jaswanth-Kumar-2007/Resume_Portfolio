@@ -1,11 +1,11 @@
 export interface Profile {
   name: string; headline: string; positioning: string; location: string; github_user: string; site_url: string; resume: string;
   links: { github: string; linkedin: string; instagram?: string; email?: string };
-  about: { paragraphs: string[]; facts?: { label: string; value: string }[]; interests: string[]; goals: string };
+  about: { tagline?: string; paragraphs: string[]; facts?: { label: string; value: string }[]; interests: string[]; goals: string };
   education: { id: string; level: string; title: string; institution: string; period: string; detail: string; cgpa?: string | null; score?: string }[];
   skills: SkillGroup[];
 }
-export interface SkillItem { name: string; status: "used" | "learning"; evidence: string }
+export interface SkillItem { name: string }
 export interface SkillGroup { id: string; label: string; items: SkillItem[] }
 export type ProjectStatus = "active" | "ongoing" | "completed" | "in-progress" | "archived" | "experimental";
 export interface Project {

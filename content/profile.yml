@@ -1,11 +1,11 @@
 # Edit this file to change the portfolio. Run `npm run content:validate` after editing.
 # Nothing here is invented: every entry comes from the original portfolio or a linked repository.
 name: Jaswanth Kumar
-headline: AI / ML Engineering + Software Development
+headline: Full Stack AI Developer
 positioning: >-
-  B.Tech student in Data Science and Artificial Intelligence at IIT Bhilai.
-  Interested in understanding how intelligent systems learn, building practical
-  software, and solving technical problems through experimentation and engineering.
+  I build full-stack products with intelligence in them: web and mobile apps, data pipelines and machine-learning
+  workflows, taken from the first idea to something people can open and use. B.Tech student in Data Science and
+  Artificial Intelligence at IIT Bhilai.
 location: Chhattisgarh, India
 github_user: Jaswanth-Kumar-2007
 site_url: https://resume-portfolio.vercel.app   # set to your real deployed URL
@@ -17,29 +17,35 @@ links:
   email: jaswanthkumarkamireddi@gmail.com     # already published on the previous version of this site
 
 about:
+  tagline: Building with intent. Shipping what I learn.
   paragraphs:
     - >-
-      I study Data Science and Artificial Intelligence at IIT Bhilai (graduating in 2029). What pulls me in is
-      the question underneath machine learning: how does a system turn data into a decision, and why does it
-      fail when it does?
+      I am a full-stack AI developer and a B.Tech student in Data Science and Artificial Intelligence at IIT Bhilai
+      (class of 2029). I like the whole path from an idea to a working product: designing the interface, building the
+      back end, and adding the machine learning that makes the product smarter.
     - >-
-      I learn from technical explanations and video-based courses, then make sure I understand an idea by
-      implementing it and writing it up. The Writing section collects those notes.
+      My recent work shows that range. CourseFlow plans a clash-free timetable for my campus, Job Radar collects job
+      listings and keeps their deadlines accurate, Kairo is one productivity system across web, Android, desktop and a
+      browser extension, Orbive is a voice-first AI assistant for Android, Resume Builder is a full-stack web app, and
+      AutoML Platform walks a dataset through a visual machine-learning pipeline.
     - >-
-      I enjoy reasoning through a problem step by step and understanding how a system works before I build on it.
+      I learn by building. I read the explanation, implement it, and write down what I understood, which is what the
+      Writing section collects. I care about understanding how a system works before I build on it, and about shipping
+      things that real people can use.
   facts:
+    - { label: Role, value: "Full Stack AI Developer" }
     - { label: Studying, value: "B.Tech, Data Science and AI" }
     - { label: Institute, value: "IIT Bhilai" }
     - { label: Graduating, value: "2029" }
-    - { label: Focus, value: "Machine learning, AI, software engineering" }
-    - { label: Learning by, value: "Technical explanations and video courses, then implementation" }
+    - { label: Focus, value: "Full-stack apps, machine learning, AI products" }
   interests:
+    - Full-stack development
     - Machine learning and AI
-    - Reasoning and problem solving
-    - Software engineering
+    - Mobile and voice interfaces
+    - Developer tools
   goals: >-
-    Build a strong base in programming, data structures, machine learning and core computer science,
-    and apply it in internships and open-source work.
+    Grow into an engineer who can own a product end to end: build a strong base in data structures, machine learning
+    and core computer science, and apply it in internships and real products.
 
 education:
   - id: iit-bhilai
@@ -63,37 +69,21 @@ education:
     period: ""
     detail: Completed at Sri Chaitanya College (details such as marks not published on the previous site).
 
-# Skills are what YOU have learnt. They are never inferred from repositories or their languages.
-# No proficiency numbers (the validator rejects them). `status` is one of: used, learning.
-# `evidence` is a short note on where you learnt or practised it. Empty groups are hidden:
-# add items here as you learn them (databases, frameworks, cloud, ...).
+# Skills are what YOU work with. Plain names only: no levels, no percentages, no "used / learning" flags.
+# Empty groups are hidden. Add a skill by adding a name under the right group.
 skills:
   - id: languages
-    label: Programming languages
-    items:
-      - { name: Python, status: used, evidence: "academic course; Python-Works repository" }
-      - { name: C++, status: used, evidence: "listed on previous portfolio" }
-      - { name: JavaScript, status: used, evidence: "video course; HTML-CSS-JS-Works repository" }
-      - { name: HTML and CSS, status: used, evidence: "video course; HTML-CSS-JS-Works repository" }
+    label: Languages
+    items: [Python, C++, JavaScript, TypeScript, Kotlin, "HTML and CSS"]
+  - id: frontend
+    label: Front end
+    items: [React, Vite]
+  - id: backend
+    label: Back end and data
+    items: ["Node.js", PostgreSQL, Prisma, Firebase]
   - id: ml
     label: Machine learning
-    items:
-      - { name: ML fundamentals, status: learning, evidence: "B.Tech coursework" }
-  - id: data
-    label: Data science
-    items:
-      - { name: Data science concepts, status: learning, evidence: "B.Tech coursework" }
-  - id: frameworks
-    label: Frameworks and libraries
-    items: []
-  - id: databases
-    label: Databases
-    items: []
+    items: ["ML fundamentals", "Data science"]
   - id: tools
-    label: Developer tools
-    items:
-      - { name: Git and branching, status: used, evidence: "Introduction-to-Git-and-GitHub repository" }
-      - { name: GitHub, status: used, evidence: "open-source contributions; Hacktoberfest 2025" }
-  - id: cloud
-    label: Cloud and deployment
-    items: []
+    label: Tools and deployment
+    items: ["Git and branching", GitHub, "GitHub Actions", Vercel]

@@ -7,12 +7,12 @@ const CYAN = "92,236,255", TEAL = "58,200,214", INK = "236,246,250";
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mulberry = (seed: number) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-interface PNode { id: string; kind: GNode["kind"] | "ambient"; label: string; status?: "used" | "learning"; r: number; hx: number; hy: number; x: number; y: number; ph: number; sp: number }
+interface PNode { id: string; kind: GNode["kind"] | "ambient"; label: string; r: number; hx: number; hy: number; x: number; y: number; ph: number; sp: number }
 
 /**
  * A plexus: glowing nodes joined by thin lines, laid out by a small force simulation (you → skill areas → skills →
  * projects). Position means grouping only. The unlabeled dim nodes are decoration and carry no data. A filled bright
- * node was used in a project, a hollow one is still being learnt. Never a level. The List tab has the same facts as text.
+ * node is a skill. Never a level.
  */
 export function renderSkills(p: Profile, projects: Project[]): void {
   const groups: SkillGroup[] = p.skills.filter((g) => g.items.length > 0);
@@ -22,7 +22,7 @@ export function renderSkills(p: Profile, projects: Project[]): void {
   const reduce = prefersReducedMotion();
 
   const base: PNode[] = graph.nodes.map((n) => ({
-    id: n.id, kind: n.kind, label: n.label, ...(n.status ? { status: n.status } : {}),
+    id: n.id, kind: n.kind, label: n.label,
     r: n.kind === "hub" ? 9 : n.kind === "area" ? 6.5 : n.kind === "project" ? 5.5 : 4,
     hx: 0, hy: 0, x: 0, y: 0, ph: 0, sp: 0,
   }));
@@ -35,7 +35,7 @@ export function renderSkills(p: Profile, projects: Project[]): void {
   const edges = graph.edges.map((e) => [byId.get(e.a), byId.get(e.b)] as const).filter((e): e is readonly [PNode, PNode] => !!e[0] && !!e[1]);
 
   const detail = h("div", { class: "skill-detail", "aria-live": "polite" }, h("p", { class: "muted" }, "Hover or tap a node to see how skills and projects connect."));
-  const canvas = h("canvas", { class: "skill-canvas", tabindex: 0, role: "img", "aria-label": "Network of skills grouped by area and linked to the projects where they were practised. The List tab has the same information as text." });
+  const canvas = h("canvas", { class: "skill-canvas", tabindex: 0, role: "img", "aria-label": "Network of skills grouped by area and linked to the projects where they show up. The grouped list beside it has the same information as text." });
   const ctx = canvas.getContext("2d");
   let W = 600, H = 520, dpr = 1;
   let hovered: string | null = null, selected: string | null = null;
@@ -50,17 +50,15 @@ export function renderSkills(p: Profile, projects: Project[]): void {
       detail.replaceChildren(h("p", { class: "sd-group" }, "Skill area"), h("h3", {}, grp?.label ?? n.label), h("p", { class: "muted" }, (grp?.items ?? []).map((i) => i.name).join(" · ")));
     } else if (n.kind === "skill") {
       const area = graph.nodes.find((g) => g.id === n.id)?.area;
-      const grp = groups.find((g) => g.id === area), item = grp?.items.find((i) => i.name === n.id);
+      const grp = groups.find((g) => g.id === area);
       const ps = links.bySkill.get(n.id) ?? [];
       detail.replaceChildren(
         h("p", { class: "sd-group" }, grp?.label ?? ""), h("h3", {}, n.label),
-        h("p", { class: `badge badge-${n.status}` }, n.status === "used" ? "Used in a project" : "Currently learning"),
-        h("p", { class: "muted" }, `Where: ${item?.evidence ?? ""}`),
-        ps.length ? h("p", {}, "Practised in: ", ...ps.flatMap((q, i) => [i ? ", " : "", h("strong", {}, q.title)])) : h("p", { class: "muted" }, "Not yet linked to a project."));
+        ps.length ? h("p", {}, "Shows up in: ", ...ps.flatMap((q, i) => [i ? ", " : "", h("strong", {}, q.title)])) : h("p", { class: "muted" }, "Part of my toolkit."));
     } else if (n.kind === "project") {
       const pr = projects.find((q) => q.repo === n.id);
       detail.replaceChildren(h("p", { class: "sd-group" }, "Project"), h("h3", {}, n.label), h("p", { class: "muted" }, pr?.summary ?? ""),
-        h("p", {}, "Skills practised: ", h("strong", {}, (links.byProject.get(n.id) ?? []).join(", "))),
+        h("p", {}, "Skills: ", h("strong", {}, (links.byProject.get(n.id) ?? []).join(", "))),
         h("a", { class: "btn btn-sm", href: pr?.links?.github ?? `https://github.com/${n.id}`, target: "_blank", rel: "noopener noreferrer" }, "Open repository ↗"));
     } else detail.replaceChildren(h("p", { class: "sd-group" }, "You"), h("h3", {}, p.name), h("p", { class: "muted" }, "Everything here links back to what I have actually built or studied."));
   };
@@ -139,8 +137,8 @@ export function renderSkills(p: Profile, projects: Project[]): void {
       g.addColorStop(0, `rgba(${CYAN},${(n.kind === "ambient" ? 0.4 : 0.6) * al})`); g.addColorStop(1, `rgba(${CYAN},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(n.x, n.y, r * (n.kind === "ambient" ? 4 : 5), 0, 7); ctx.fill();
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7);
-      if (n.kind === "skill" && n.status === "learning") { ctx.fillStyle = `rgba(4,10,16,${0.9 * al})`; ctx.fill(); ctx.setLineDash([2.5, 2.5]); ctx.strokeStyle = `rgba(${CYAN},${al})`; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]); }
-      else { ctx.fillStyle = `rgba(${n.kind === "ambient" ? CYAN : INK},${(n.kind === "ambient" ? 0.7 : 1) * al})`; ctx.fill(); if (n.kind !== "ambient") { ctx.strokeStyle = `rgba(${CYAN},${al})`; ctx.lineWidth = 1.5; ctx.stroke(); } }
+      ctx.fillStyle = `rgba(${n.kind === "ambient" ? CYAN : INK},${(n.kind === "ambient" ? 0.7 : 1) * al})`; ctx.fill();
+      if (n.kind !== "ambient") { ctx.strokeStyle = `rgba(${CYAN},${al})`; ctx.lineWidth = 1.5; ctx.stroke(); }
       if (n.kind === "ambient") continue;
       const font = n.kind === "project" ? `500 ${14 * k}px "Newsreader Variable", Georgia, serif` : n.kind === "area" ? `600 ${12.5 * k}px "Inter Variable", system-ui, sans-serif` : n.kind === "hub" ? `600 ${11 * k}px "JetBrains Mono Variable", monospace` : `500 ${11.5 * k}px "Inter Variable", system-ui, sans-serif`;
       ctx.font = font;
@@ -160,7 +158,7 @@ export function renderSkills(p: Profile, projects: Project[]): void {
   /* ---------- animation ---------- */
   const tick = (now: number) => { raf = requestAnimationFrame(tick); render(now); };
   const sync = () => {
-    const should = visible && !document.hidden && root.dataset.view === "map" && !reduce;
+    const should = visible && !document.hidden && canvas.offsetParent !== null && !reduce;
     if (should && !raf) raf = requestAnimationFrame(tick);
     else if (!should && raf) { cancelAnimationFrame(raf); raf = 0; render(); }
   };
@@ -195,41 +193,29 @@ export function renderSkills(p: Profile, projects: Project[]): void {
   });
   canvas.addEventListener("pointerleave", () => { mouse.x = mouse.y = -999; if (hovered) { hovered = null; refreshDetail(); } render(); });
 
-  /* ---------- readable list: always available, the default on small screens ---------- */
+  /* ---------- plain grouped skills: hovering a chip lights its node and vice versa ---------- */
+  const chipEls = new Map<string, HTMLElement>();
   const listView = h("div", { class: "sk-legend" }, ...groups.map((grp) =>
     h("div", { class: "sk-cat", "data-cat": grp.id },
       h("h3", {}, grp.label),
-      h("ul", { class: "sk-items" }, ...grp.items.map((i) => {
-        const ps = links.bySkill.get(i.name) ?? [];
-        return h("li", { class: `sk-li sk-li-${i.status}`, "data-skill": i.name },
-          h("span", { class: "sk-name" }, i.name),
-          h("span", { class: `badge badge-${i.status}` }, i.status === "used" ? "used" : "learning"),
-          ps.length ? h("span", { class: "muted fine sk-used" }, `in ${ps.map((q) => q.title).join(", ")}`) : h("span", { class: "muted fine sk-used" }, i.evidence));
+      h("ul", { class: "sk-chips" }, ...grp.items.map((i) => {
+        const c = h("li", { class: "sk-chip", "data-skill": i.name, tabindex: 0 }, i.name);
+        c.addEventListener("pointerenter", () => { hovered = i.name; refreshDetail(); render(); });
+        c.addEventListener("pointerleave", () => { hovered = null; refreshDetail(); render(); });
+        c.addEventListener("focus", () => { hovered = i.name; refreshDetail(); render(); });
+        c.addEventListener("blur", () => { hovered = null; refreshDetail(); render(); });
+        chipEls.set(i.name, c);
+        return c;
       })))));
   function syncList(id: string | null): void {
     const n = id ? byId.get(id) : undefined;
     const area = n?.kind === "area" ? n.id : n?.kind === "skill" ? graph.nodes.find((g) => g.id === n.id)?.area : undefined;
     listView.querySelectorAll<HTMLElement>(".sk-cat").forEach((c) => c.classList.toggle("on", !!area && c.dataset.cat === area));
-    listView.querySelectorAll<HTMLElement>(".sk-li").forEach((c) => c.classList.toggle("on", n?.kind === "skill" && c.dataset.skill === n.id));
+    chipEls.forEach((c, name) => c.classList.toggle("on", n?.kind === "skill" && n.id === name));
   }
 
-  const mapBtn = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": "true" }, "Network");
-  const listBtn = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": "false" }, "List");
-  const mapWrap = h("div", { class: "skill-map-wrap" }, h("div", { class: "skill-stage" }, canvas), detail);
-  const setView = (v: "map" | "list") => {
-    root.dataset.view = v;
-    mapBtn.setAttribute("aria-selected", String(v === "map")); listBtn.setAttribute("aria-selected", String(v === "list"));
-    if (v === "map") requestAnimationFrame(resize);
-    sync();
-  };
-  mapBtn.addEventListener("click", () => setView("map")); listBtn.addEventListener("click", () => setView("list"));
-
-  root.replaceChildren(
-    h("div", { class: "tabs sk-tabs", role: "tablist", "aria-label": "Skills view" }, mapBtn, listBtn),
-    h("div", { class: "skills-grid" }, mapWrap, listView),
-    h("p", { class: "muted fine sk-key" }, h("span", { class: "key-dot key-used" }), " used in a project   ", h("span", { class: "key-dot key-learning" }), " still learning   ", "The small unlabeled dots are decoration only."),
-  );
-  setView(matchMedia("(max-width: 720px)").matches ? "list" : "map");
+  root.dataset.view = "map";
+  root.replaceChildren(h("div", { class: "skills-grid" }, h("div", { class: "skill-map-wrap" }, h("div", { class: "skill-stage" }, canvas), detail), listView));
   new ResizeObserver(resize).observe(canvas.parentElement as Element);
   new IntersectionObserver(([en]) => { visible = !!en?.isIntersecting; sync(); }, { threshold: 0.05 }).observe(root);
   document.addEventListener("visibilitychange", sync);

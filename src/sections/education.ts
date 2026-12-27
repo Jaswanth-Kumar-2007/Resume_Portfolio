@@ -1,17 +1,12 @@
-import { $, h } from "../lib/dom";
+import { $ } from "../lib/dom";
+import { timeline } from "../lib/timeline";
 import type { Profile } from "../types";
 
-/** Education only. Open source and projects live in Experience; nothing is repeated here. */
 export function renderEducation(p: Profile): void {
-  $("#education-root").replaceChildren(
-    h("ol", { class: "timeline timeline-wide", "aria-label": "Education" }, ...p.education.map((e) =>
-      h("li", {},
-        h("p", { class: "tl-level" }, [e.level, e.period].filter(Boolean).join(" · ")),
-        h("h3", {}, e.title),
-        h("p", { class: "tl-inst" }, e.institution),
-        e.detail ? h("p", { class: "muted" }, e.detail) : null,
-        e.cgpa || e.score ? h("p", { class: "metrics" },
-          e.cgpa ? h("span", { class: "metric" }, h("b", {}, "CGPA "), e.cgpa) : null,
-          e.score ? h("span", { class: "metric" }, h("b", {}, "Score "), e.score) : null) : null))),
-  );
+  $("#education-root").replaceChildren(timeline(p.education.map((e) => ({
+    ...(e.period ? { badge: e.period } : {}),
+    title: e.title, org: e.institution, sub: e.level,
+    metrics: [...(e.cgpa ? [["CGPA", e.cgpa] as [string, string]] : []), ...(e.score ? [["Score", e.score] as [string, string]] : [])],
+    ...(e.detail ? { points: [e.detail] } : {}),
+  })), "Education"));
 }

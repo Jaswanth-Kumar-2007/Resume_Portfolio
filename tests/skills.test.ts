@@ -3,8 +3,8 @@ import { linkSkills, skillMatches } from "../src/lib/skills";
 import type { Project, SkillGroup } from "../src/types";
 
 const groups: SkillGroup[] = [
-  { id: "l", label: "Languages", items: [{ name: "HTML and CSS", status: "used", evidence: "" }, { name: "Python", status: "used", evidence: "" }] },
-  { id: "t", label: "Tools", items: [{ name: "Git and branching", status: "used", evidence: "" }, { name: "GitHub", status: "used", evidence: "" }] },
+  { id: "l", label: "Languages", items: [{ name: "HTML and CSS" }, { name: "Python" }] },
+  { id: "t", label: "Tools", items: [{ name: "Git and branching" }, { name: "GitHub" }] },
 ];
 const proj = (repo: string, skills: string[]): Project => ({ repo, title: repo, summary: "s", status: "active", featured: false, skills });
 

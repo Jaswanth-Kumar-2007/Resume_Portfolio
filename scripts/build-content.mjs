@@ -9,6 +9,8 @@ mkdirSync(out, { recursive: true });
 const write = (name, value) => writeFileSync(join(out, name), JSON.stringify(value, null, 2) + "\n");
 
 const profile = readYaml(p("content", "profile.yml"));
+// skills may be written as plain names; the site always receives { name } objects
+profile.skills = (profile.skills ?? []).map((g) => ({ ...g, items: (g.items ?? []).map((it) => (typeof it === "string" ? { name: it } : { name: it.name })) }));
 write("profile.generated.json", profile);
 
 const handWritten = readYaml(p("content", "experience.yml")) ?? [];

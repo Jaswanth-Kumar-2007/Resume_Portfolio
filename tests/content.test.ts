@@ -12,8 +12,13 @@ describe("content validation", () => {
   it("shipped profile is valid", () => expect(validateProfile(profile)).toEqual([]));
   it("rejects proficiency numbers on skills", () => {
     const bad = structuredClone(profile);
-    bad.skills[0].items[0].percent = 90;
+    bad.skills[0].items[0] = { name: "Python", percent: 90 };
     expect(validateProfile(bad).join()).toContain("no invented proficiency");
+  });
+  it("accepts skills written as plain names", () => {
+    const ok = structuredClone(profile);
+    ok.skills[0].items = ["Python", { name: "C++" }];
+    expect(validateProfile(ok)).toEqual([]);
   });
   it("validates projects", () => {
     expect(validateProject(good)).toEqual([]);

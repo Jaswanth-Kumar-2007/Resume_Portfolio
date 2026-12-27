@@ -56,8 +56,8 @@ export function validateProfile(p) {
   for (const g of p.skills ?? []) {
     if (!isStr(g.id) || !isStr(g.label) || !isArr(g.items)) e.push(`profile: skill group needs id, label and items`);
     for (const it of g.items ?? []) {
-      if (!isStr(it.name)) e.push(`profile: skill in "${g.id}" needs a name`);
-      if (!["used", "learning"].includes(it.status)) e.push(`profile: skill "${it.name}" status must be used or learning`);
+      if (!isStr(typeof it === "string" ? it : it?.name)) { e.push(`profile: skill in "${g.id}" needs a name`); continue; }
+      if (typeof it === "string") continue;
       for (const bad of ["level", "percent", "percentage", "score", "proficiency"])
         if (bad in it) e.push(`profile: skill "${it.name}" must not carry "${bad}" (no invented proficiency numbers)`);
     }

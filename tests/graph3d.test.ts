@@ -4,9 +4,9 @@ import { linkSkills } from "../src/lib/skills";
 import type { Project, SkillGroup } from "../src/types";
 
 const groups: SkillGroup[] = [
-  { id: "lang", label: "Programming languages", items: [{ name: "Python", status: "used", evidence: "e" }, { name: "C++", status: "used", evidence: "e" }] },
-  { id: "ml", label: "Machine learning", items: [{ name: "ML fundamentals", status: "learning", evidence: "e" }] },
-  { id: "tools", label: "Developer tools", items: [{ name: "Git", status: "used", evidence: "e" }] },
+  { id: "lang", label: "Programming languages", items: [{ name: "Python" }, { name: "C++" }] },
+  { id: "ml", label: "Machine learning", items: [{ name: "ML fundamentals" }] },
+  { id: "tools", label: "Developer tools", items: [{ name: "Git" }] },
 ];
 const proj = (repo: string, skills: string[]): Project => ({ repo, title: repo, summary: "s", status: "active", featured: false, skills });
 const projects = [proj("o/a", ["Python", "Git"]), proj("o/b", ["Python"]), proj("o/none", [])];
