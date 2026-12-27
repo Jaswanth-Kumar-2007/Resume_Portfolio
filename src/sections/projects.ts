@@ -1,5 +1,4 @@
 import { $, h } from "../lib/dom";
-import { filterProjects, sortProjects, uniqueTags, type ProjectSort } from "../lib/filters";
 import type { CaseStudy, Project, ProjectsData } from "../types";
 
 const STATUS_LABEL: Record<string, string> = { active: "Active development", ongoing: "Ongoing", completed: "Completed", "in-progress": "In progress", archived: "Archived", experimental: "Experimental" };
@@ -62,55 +61,43 @@ export function openCaseStudy(p: Project): void {
 }
 
 /* ---------- cards ---------- */
-function card(p: Project): HTMLElement {
-  const li = h("li", { class: "card" + (p.featured ? " card-featured" : "") });
-  const open = p.case_study ? h("button", { class: "btn btn-sm", type: "button" }, "Case study") : null;
+const ARROW = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const REPO = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></svg>';
+const icon = (svg: string): HTMLElement => { const s = h("span", { class: "ico", "aria-hidden": "true" }); s.innerHTML = svg; return s; };   // static markup, no user data
+
+function card(p: Project, i: number): HTMLElement {
+  const li = h("li", { class: "pcard", style: `--i:${i}` });
+  const open = p.case_study ? h("button", { class: "btn btn-sm btn-primary", type: "button" }, "Case study") : null;
   open?.addEventListener("click", () => openCaseStudy(p));
-  const kids: (HTMLElement | null)[] = [
-    h("div", { class: "card-top" },
-      h("span", { class: `status status-${p.status}` }, STATUS_LABEL[p.status] ?? p.status),
-      p.featured ? h("span", { class: "badge badge-feat" }, "Featured") : null),
+  const ext = (href: string, label: string) => { const a = h("a", { class: "plink", href, target: "_blank", rel: "noopener noreferrer" }, label); a.append(icon(ARROW)); return a; };
+  li.append(
+    h("div", { class: "pcard-top" },
+      h("span", { class: "pcard-repo" }, icon(REPO), h("span", {}, String(i + 1).padStart(2, "0"))),
+      h("span", { class: `status status-${p.status}` }, STATUS_LABEL[p.status] ?? p.status)),
     h("h3", {}, p.title),
     h("p", { class: "card-sum" }, p.summary),
-    p.skills?.length ? h("div", {}, h("p", { class: "learned" }, "What I practised"), h("ul", { class: "stack" }, ...p.skills.map((s) => h("li", {}, s)))) : null,
-    p.updated ? h("p", { class: "muted fine card-meta" }, `Last pushed ${fmt(p.updated)}${p.forks ? ` · ⑂ ${p.forks}` : ""}${p.stars ? ` · ★ ${p.stars}` : ""}`) : null,
-    h("div", { class: "card-links" }, open,
-      p.links?.live ? h("a", { href: p.links.live, target: "_blank", rel: "noopener noreferrer" }, "Live ↗") : null,
-      p.links?.github ? h("a", { href: p.links.github, target: "_blank", rel: "noopener noreferrer" }, "GitHub ↗") : null,
-      p.links?.docs ? h("a", { href: p.links.docs, target: "_blank", rel: "noopener noreferrer" }, "Docs ↗") : null),
-  ];
-  for (const k of kids) if (k) li.append(k);
+    h("p", { class: "pcard-meta" },
+      p.updated ? h("span", {}, `Last push ${fmt(p.updated)}`) : null,
+      p.stars ? h("span", {}, `★ ${p.stars}`) : null,
+      p.forks ? h("span", {}, `⑂ ${p.forks}`) : null),
+    h("div", { class: "pcard-actions" }, open,
+      p.links?.live ? ext(p.links.live, "Live") : null,
+      p.links?.github ? ext(p.links.github, "GitHub") : null,
+      p.links?.docs ? ext(p.links.docs, "Docs") : null),
+  );
+  li.addEventListener("pointermove", (e) => {                       // spotlight follows the cursor
+    const r = li.getBoundingClientRect();
+    li.style.setProperty("--mx", `${e.clientX - r.left}px`); li.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
   return li;
 }
 
 export function renderProjects(data: ProjectsData): void {
   const root = $("#projects-root");
-  const all = data.projects;
-  if (all.length === 0) { root.replaceChildren(h("p", { class: "empty" }, "No projects are published yet.")); return; }
-
-  const search = h("input", { type: "search", id: "p-q", placeholder: "Search projects", "aria-label": "Search projects", autocomplete: "off" });
-  const mk = (id: string, label: string, opts: [string, string][]) => h("select", { id, "aria-label": label }, ...opts.map(([v, t]) => h("option", { value: v }, t)));
-  const status = mk("p-status", "Filter by status", [["all", "All statuses"], ...[...new Set(all.map((x) => x.status))].map((s): [string, string] => [s, STATUS_LABEL[s] ?? s])]);
-  const tag = mk("p-tag", "Filter by tag", [["all", "All tags"], ...uniqueTags(all).map((t): [string, string] => [t, t])]);
-  const sort = mk("p-sort", "Sort projects", [["featured", "Featured first"], ["recent", "Recently updated"], ["stars", "Most stars"], ["title", "Title A–Z"]]);
-  const grid = h("ul", { class: "cards" });
-  const count = h("p", { class: "muted", "aria-live": "polite" });
-  const empty = h("p", { class: "empty", hidden: true }, "No projects match these filters.");
-  const reset = h("button", { class: "btn btn-sm btn-ghost", type: "button" }, "Clear");
-
-  const apply = () => {
-    const rows = sortProjects(filterProjects(all, { query: search.value, status: status.value, tag: tag.value }), sort.value as ProjectSort);
-    grid.replaceChildren(...rows.map(card));
-    empty.hidden = rows.length > 0;
-    count.textContent = `${rows.length} of ${all.length} projects`;
-  };
-  for (const el of [search, status, tag, sort]) el.addEventListener(el === search ? "input" : "change", apply);
-  reset.addEventListener("click", () => { search.value = ""; status.value = "all"; tag.value = "all"; sort.value = "featured"; apply(); });
-
+  const shown = data.projects.filter((x) => !x.hidden);
+  if (shown.length === 0) { root.replaceChildren(h("p", { class: "empty" }, "No projects are published yet.")); return; }
   root.replaceChildren(
-    h("div", { class: "toolbar" }, search, status, tag, sort, reset),
-    count, grid, empty,
+    h("ul", { class: "pgrid" }, ...shown.map(card)),
     ...(data.generatedAt ? [h("p", { class: "muted fine" }, `Live repository status refreshed ${new Date(data.generatedAt).toLocaleDateString("en", { dateStyle: "medium" })} by the Update Portfolio workflow (last push, stars and archived state).`)] : []),
   );
-  apply();
 }

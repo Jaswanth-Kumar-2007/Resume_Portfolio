@@ -57,6 +57,16 @@ async function main() {
   }
   console.log(`[2/4] fetched live status for ${Object.keys(live).length} repositories`);
 
+  // pinned repositories: warn (never fail) when one is not described in content/projects.yml
+  if (token) {
+    try {
+      const r = await fetch(API + "/graphql", { method: "POST", headers, body: JSON.stringify({ query: `query($u:String!){user(login:$u){pinnedItems(first:6,types:REPOSITORY){nodes{... on Repository{nameWithOwner}}}}}`, variables: { u: owner } }) });
+      const names = (await r.json())?.data?.user?.pinnedItems?.nodes?.map((n) => n.nameWithOwner) ?? [];
+      const known = new Set(listed.map((x) => x.repo.toLowerCase()));
+      for (const n of names) if (!known.has(n.toLowerCase())) console.warn(`warning: ${n} is pinned on GitHub but not listed in content/projects.yml`);
+    } catch { /* optional check */ }
+  }
+
   // 3. account stats + contributions
   const user = await gh(`/users/${owner}`);
   const repos = [];

@@ -3,12 +3,72 @@
 #
 # repo, title, summary, status, featured     required
 # skills     OPTIONAL: skills YOU learnt or practised in this project (links the Skills map to projects)
+# hidden     OPTIONAL: true keeps it out of the Projects section (still used as evidence in the Skills map)
 # tags       OPTIONAL: for the tag filter
 # links      OPTIONAL: github (defaults to the repo), live, demo, docs
 # case_study OPTIONAL: shown in a "Case study" dialog. Every field is optional; empty ones are not shown.
 #              why, problem, how_it_works, contribution (strings)
 #              features, decisions, challenges, limitations, future (lists of strings)
 #            Fill `contribution` and `challenges` yourself: they describe YOUR work and cannot be read from a repo.
+- repo: Jaswanth-Kumar-2007/CourseFlow
+  title: CourseFlow
+  summary: >-
+    A course planner for IIT Bhilai students: pick your programme, discipline and semester, choose courses, and get a
+    clash-checked weekly timetable with lecture, tutorial and lab slots and a credit and hours count.
+  status: active
+  featured: true
+  tags: [web, tooling]
+  links:
+    github: https://github.com/Jaswanth-Kumar-2007/CourseFlow
+    live: https://course-flow-blush.vercel.app
+  case_study:
+    why: Choosing courses means cross-reading several PDFs (course list, curriculum, common timetable) and checking by hand that slots do not overlap.
+    problem: Turning scattered institute PDFs into one trustworthy dataset, then generating timetables that detect real slot clashes.
+    how_it_works: >-
+      Course data extracted from the institute PDFs is stored as one JSON dataset with a fixed schema (credits, L-T-P,
+      eligibility, curriculum placement, offerings with lecture, tutorial and lab slots). The app filters courses by
+      programme, discipline and semester, maps each slot code to real weekly times, detects clashes (including slot
+      codes that cannot be resolved) and lets you step through possible combinations.
+    features:
+      - Filter by programme, discipline and curriculum semester
+      - Weekly timetable generated from the real slot mapping
+      - Clash detection, including unresolved slots
+      - Credits and hours summary and navigation between timetable combinations
+    decisions:
+      - Missing or unconfirmed values are stored as the literal "NA" so they are never guessed.
+      - A validation script checks the dataset against its schema.
+    limitations:
+      - Accuracy depends on the source PDFs; extraction and corrections are documented in the repository reports.
+- repo: Jaswanth-Kumar-2007/Job-Radar
+  title: Job Radar
+  summary: >-
+    A job aggregator that watches the career pages of about 2,000 companies and shows real closing deadlines
+    and salaries only when the employer published them.
+  status: active
+  featured: true
+  tags: [data, full-stack]
+  links:
+    github: https://github.com/Jaswanth-Kumar-2007/Job-Radar
+    live: https://job-radar-lilac.vercel.app
+  case_study:
+    why: Job boards often show stale listings and invented urgency. Job Radar only reports what employers actually published.
+    problem: Collecting jobs from thousands of different career sites, keeping them fresh, and not showing wrong deadlines.
+    how_it_works: >-
+      A scheduled GitHub Actions scraper collects jobs from career sites and aggregator APIs about once a week (and
+      retries 12 hours later if a fetch fails) and writes them to the jobs database. A web app reads them through a
+      Redis cache and exposes everything through an open API.
+    features:
+      - About 2,000 company career sites, with duplicates linked across sources
+      - Deadlines and salaries shown only when published
+      - An open API with no key
+      - Saved jobs, follows and notifications for signed-in users
+    decisions:
+      - Accounts and jobs live in separate databases, with read-only standby databases the site falls back to if the primary is down.
+      - "The database cleans itself: jobs are closed when a deadline passes or the employer removes them, and removed after a maximum age. Saved or applied jobs are never deleted."
+    limitations:
+      - Data refreshes about weekly, so it is not real-time.
+      - During a primary-database outage the site is read-only and says so.
+      - Because the first scrape finds every job at once, a large drop is expected when the age limit first applies.
 - repo: Jaswanth-Kumar-2007/Kairo
   title: Kairo
   summary: >-
@@ -70,36 +130,36 @@
     limitations:
       - "Signing in is optional, but when it is used the project documents that administrators can see every signed-in user's settings."
       - Android 10 or newer only.
-- repo: Jaswanth-Kumar-2007/Job-Radar
-  title: Job Radar
+- repo: Jaswanth-Kumar-2007/Resume-Builder
+  title: Resume Builder
   summary: >-
-    A job aggregator that watches the career pages of about 2,000 companies and shows real closing deadlines
-    and salaries only when the employer published them.
+    Build a resume by clicking on the page itself, check it against ATS rules, match it to a job description and
+    export a real-text PDF or a Word file.
   status: active
   featured: true
-  tags: [data, full-stack]
+  tags: [full-stack, web]
   links:
-    github: https://github.com/Jaswanth-Kumar-2007/Job-Radar
-    live: https://job-radar-lilac.vercel.app
+    github: https://github.com/Jaswanth-Kumar-2007/Resume-Builder
+    live: https://resume-builder-gold-five.vercel.app
   case_study:
-    why: Job boards often show stale listings and invented urgency. Job Radar only reports what employers actually published.
-    problem: Collecting jobs from thousands of different career sites, keeping them fresh, and not showing wrong deadlines.
+    why: Many online resume tools export image-like PDFs that applicant tracking systems cannot read.
+    problem: Editing a resume directly on the page while keeping the export ATS-safe, and showing how well it fits a specific job.
     how_it_works: >-
-      A scheduled GitHub Actions scraper collects jobs from career sites and aggregator APIs about once a week (and
-      retries 12 hours later if a fetch fails) and writes them to the jobs database. A web app reads them through a
-      Redis cache and exposes everything through an open API.
+      A React and Vite interface edits the resume in place, with undo, redo and drag-and-drop reordering. ATS checks and a
+      job-description keyword match run on the resume content. Vercel serverless functions handle accounts and save
+      resumes to PostgreSQL through Prisma; export produces a text-based PDF or a .docx file.
     features:
-      - About 2,000 company career sites, with duplicates linked across sources
-      - Deadlines and salaries shown only when published
-      - An open API with no key
-      - Saved jobs, follows and notifications for signed-in users
+      - Inline editing with undo and redo, and drag-and-drop for sections, entries and bullets
+      - ATS checks for placeholders, dates, contact format, weak wording, duplicates and page count
+      - Job match that lists covered and missing keywords
+      - PDF with real text, and Word export
+      - Optional Gemini suggestions; resume text is not sent to the job assistant
+      - Accounts with signed HTTP-only cookie sessions and resumes saved to PostgreSQL
     decisions:
-      - Accounts and jobs live in separate databases, with read-only standby databases the site falls back to if the primary is down.
-      - "The database cleans itself: jobs are closed when a deadline passes or the employer removes them, and removed after a maximum age. Saved or applied jobs are never deleted."
+      - Serverless functions instead of a standing Express server.
+      - Passwords are stored only as bcrypt hashes and never in localStorage.
     limitations:
-      - Data refreshes about weekly, so it is not real-time.
-      - During a primary-database outage the site is read-only and says so.
-      - Because the first scrape finds every job at once, a large drop is expected when the age limit first applies.
+      - AI suggestions need a Gemini key configured by the host.
 - repo: Jaswanth-Kumar-2007/AutoML
   title: AutoML Platform
   summary: >-
@@ -129,15 +189,16 @@
       - Tabular data only.
       - Database tables are created directly rather than through migrations.
 - repo: Jaswanth-Kumar-2007/Resume_Portfolio
-  title: Neural Intelligence Portfolio
+  title: Portfolio website
   summary: >-
-    This website: a touchable 3D brain as navigation, a neural-network lab that computes real forward and backward
-    passes, a Markdown knowledge base and a manually triggered update workflow.
+    This website: a touchable 3D brain as navigation, an evidence-based 3D skills map, a Markdown knowledge base and a manually
+    triggered update workflow.
   status: active
   featured: false
+  hidden: true
   tags: [web]
   case_study:
-    why: A portfolio should show how I think as well as what I made, so the site explains neural networks with real calculations.
+    why: A portfolio should show how I think as well as what I made, so the site is itself a small interactive project, with a 3D brain you touch as its navigation.
     how_it_works: >-
       Content lives in YAML and Markdown files that a build script validates and turns into static data. The 3D scene is
       loaded lazily. GitHub facts are fetched by a manually run workflow and saved as a snapshot, so visitors never hit the
@@ -153,6 +214,7 @@
   summary: Problems and exercises solved in Python while learning the language through coursework.
   status: ongoing
   featured: false
+  hidden: true
   skills: [Python, Problem solving]
   tags: [learning]
 - repo: Jaswanth-Kumar-2007/HTML-CSS-JS-Works
@@ -160,6 +222,7 @@
   summary: Front-end practice projects built while following a video course.
   status: completed
   featured: false
+  hidden: true
   skills: [HTML, CSS, JavaScript]
   tags: [web, learning]
 - repo: Jaswanth-Kumar-2007/Introduction-to-Git-and-GitHub
@@ -167,5 +230,6 @@
   summary: Notes and practice with Git commands and branching.
   status: completed
   featured: false
+  hidden: true
   skills: [Git, GitHub, Branching]
   tags: [tools, learning]

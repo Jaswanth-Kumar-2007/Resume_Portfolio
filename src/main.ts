@@ -46,8 +46,7 @@ renderContact(profile);
  * Targets are points on the cortex (x lateral, y up, z front) where each section "lives". */
 const HOTSPOTS: HotspotDef[] = [
   { id: "about", label: "About", href: "#about", target: [0.6, 0.2, 1.15] },
-  { id: "skills", label: "Skills", href: "#skills", target: [0.5, 0.74, 0.55] },
-  { id: "lab", label: "Neural Lab", href: "#lab", target: [0.5, 0.8, -0.15] },
+  { id: "skills", label: "Skills", href: "#skills", target: [0.5, 0.78, 0.3] },
   { id: "contact", label: "Contact", href: "#contact", target: [0.45, 0.6, -0.8] },
   { id: "writing", label: "Writing", href: "#writing", target: [0.85, -0.12, 0.85] },
   { id: "projects", label: "Projects", href: "#projects", target: [0.95, -0.4, 0.1] },
@@ -90,13 +89,64 @@ const whenVisible = (el: Element, fn: () => void, margin = "200px") => {
   const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); fn(); } }, { rootMargin: margin });
   io.observe(el);
 };
-whenVisible($("#lab"), () => { void import("./nn/visualizer").then((m) => m.mountNeuralLab($("#lab-root"))); }, "400px");
 let stopGithub: (() => void) | null = null;
-whenVisible($("#github"), () => { stopGithub = renderGithub(profile.github_user, github, projects.projects, projects.generatedAt); }, "300px");
+whenVisible($("#github"), () => { stopGithub = renderGithub(profile.github_user, github, projects.generatedAt); }, "300px");
 addEventListener("pagehide", () => stopGithub?.());
 
-/* ---------- tiny router for article pages ---------- */
 const homeView = $("#home-view"), postView = $("#post-view");
+
+/* ---------- opening animation: the name rises letter by letter ---------- */
+{
+  const title = $("#hero-title");
+  const name = title.textContent ?? "";
+  title.setAttribute("aria-label", name);
+  let n = 0;
+  title.replaceChildren(...name.split(" ").flatMap((word, wi) => {
+    const w = document.createElement("span");
+    w.className = "word"; w.setAttribute("aria-hidden", "true");
+    for (const ch of word) { const c = document.createElement("span"); c.className = "ch"; c.style.setProperty("--c", String(n++)); c.textContent = ch; w.append(c); }
+    return wi === 0 ? [w, document.createTextNode(" ")] : [w];
+  }));
+  title.classList.remove("reveal");
+}
+
+/* ---------- sections arrive as you scroll ---------- */
+if (!prefersReducedMotion() && "IntersectionObserver" in window) {
+  const items = document.querySelectorAll<HTMLElement>("#home-view .section .wrap > *, .about-grid > *, .pcard, .exp-item, .gh-block > *");
+  items.forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--rd", String(i % 3)); });
+  document.documentElement.classList.add("reveal-on");
+  const rio = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); rio.unobserve(e.target); } }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+  items.forEach((el) => rio.observe(el));
+}
+
+/* ---------- section switching: a quick veil, then the section assembles ---------- */
+const veil = $("#veil");
+function goTo(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  history.pushState(null, "", `#${id}`);
+  if (prefersReducedMotion()) { el.scrollIntoView(); return; }
+  veil.classList.add("on");
+  window.setTimeout(() => {
+    const root = document.documentElement;
+    root.style.scrollBehavior = "auto";
+    el.scrollIntoView();
+    root.style.scrollBehavior = "";
+    const sec = el.closest("section") ?? el;
+    sec.classList.remove("entered"); void sec.offsetWidth; sec.classList.add("entered");
+    veil.classList.remove("on");
+  }, 240);
+}
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || homeView.hidden) return;
+  const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+  const href = a?.getAttribute("href") ?? "";
+  if (!a || !/^#[\w-]+$/.test(href) || a.classList.contains("skip")) return;
+  e.preventDefault();
+  goTo(href.slice(1));
+});
+
+/* ---------- tiny router for article pages ---------- */
 const baseTitle = document.title;
 function route(): void {
   const m = /^#\/writing\/([\w-]+)$/.exec(location.hash);

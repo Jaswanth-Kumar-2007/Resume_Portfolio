@@ -24,8 +24,7 @@ about:
       fail when it does?
     - >-
       I learn from technical explanations and video-based courses, then make sure I understand an idea by
-      implementing it and writing it up. The Neural Lab below is an example: a small network whose forward and
-      backward passes are computed live.
+      implementing it and writing it up. The Writing section collects those notes.
     - >-
       I enjoy reasoning through a problem step by step and understanding how a system works before I build on it.
   facts:

@@ -9,6 +9,7 @@ problems.push(...validateProfile(profile));
 if (profile.resume && !existsSync(p("public", profile.resume))) problems.push(`profile: resume file public/${profile.resume} not found`);
 
 problems.push(...validateExperience(readYaml(p("content", "experience.yml")) ?? []));
+if (existsSync(p("content", "linkedin.generated.json"))) problems.push(...validateExperience(readJson(p("content", "linkedin.generated.json"))).map((x) => "linkedin: " + x));
 const listed = readYaml(p("content", "projects.yml")) ?? [];
 listed.forEach((x, i) => problems.push(...validateProject(x, `projects[${i}] ${x?.repo ?? ""}`)));
 const repos = new Set();

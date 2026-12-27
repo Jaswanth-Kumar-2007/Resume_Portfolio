@@ -15,6 +15,7 @@ export function validateProject(p, where = "project") {
   else if (p.summary.length > 600) e.push(`${where}: summary is longer than 600 characters`);
   if (!STATUSES.includes(p.status)) e.push(`${where}: status must be one of ${STATUSES.join(", ")}`);
   if (typeof p.featured !== "boolean") e.push(`${where}: featured must be true or false`);
+  if (p.hidden !== undefined && typeof p.hidden !== "boolean") e.push(`${where}: hidden must be true or false`);
   if (p.skills !== undefined && !(isArr(p.skills) && p.skills.every(isStr))) e.push(`${where}: skills must be a list of strings`);
   if ("stack" in p) e.push(`${where}: "stack" is not used; list what you learnt under "skills"`);
   if (p.tags !== undefined && !(isArr(p.tags) && p.tags.every(isStr))) e.push(`${where}: tags must be a list of strings`);

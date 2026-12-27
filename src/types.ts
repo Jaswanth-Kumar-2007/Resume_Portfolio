@@ -9,7 +9,7 @@ export interface SkillItem { name: string; status: "used" | "learning"; evidence
 export interface SkillGroup { id: string; label: string; items: SkillItem[] }
 export type ProjectStatus = "active" | "ongoing" | "completed" | "in-progress" | "archived" | "experimental";
 export interface Project {
-  repo: string; title: string; summary: string; status: ProjectStatus; featured: boolean; skills?: string[]; tags?: string[];
+  repo: string; title: string; summary: string; status: ProjectStatus; featured: boolean; hidden?: boolean; skills?: string[]; tags?: string[];
   links?: { github?: string; live?: string; demo?: string; docs?: string }; updated?: string; case_study?: CaseStudy; stars?: number; forks?: number; archived?: boolean;
 }
 export interface CaseStudy {

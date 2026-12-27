@@ -11,7 +11,11 @@ const write = (name, value) => writeFileSync(join(out, name), JSON.stringify(val
 const profile = readYaml(p("content", "profile.yml"));
 write("profile.generated.json", profile);
 
-write("experience.generated.json", readYaml(p("content", "experience.yml")) ?? []);
+const handWritten = readYaml(p("content", "experience.yml")) ?? [];
+const liFile = p("content", "linkedin.generated.json");
+const fromLinkedin = existsSync(liFile) ? readJson(liFile) : [];
+const taken = new Set(handWritten.map((x) => x.id));
+write("experience.generated.json", [...fromLinkedin.filter((x) => !taken.has(x.id)), ...handWritten]);
 
 const posts = loadPosts()
   .filter((x) => !x.draft)

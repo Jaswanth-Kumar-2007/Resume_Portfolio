@@ -58,3 +58,55 @@ export function loadPosts(dir = p("content", "blog")) {
       return { slug, title: data.title, date, tags: data.tags, summary: data.summary, draft: data.draft === true, markdown: body };
     });
 }
+
+/** Minimal RFC 4180 CSV parser (quoted fields, doubled quotes, newlines inside quotes). Returns rows of strings. */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [], field = "", q = false;
+  const src = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (q) {
+      if (c === '"') { if (src[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.some((x) => x !== "")) rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((x) => x !== "")) rows.push(row);
+  return rows;
+}
+
+/** Turns the rows of LinkedIn's "Positions.csv" export into experience entries (newest first as exported). */
+export function positionsToExperience(rows) {
+  const hi = rows.findIndex((r) => r.some((c) => c.trim().toLowerCase() === "company name"));
+  if (hi < 0) throw new Error('Positions.csv: could not find the header row (expected a "Company Name" column)');
+  const head = rows[hi].map((c) => c.trim().toLowerCase());
+  const col = (name) => head.indexOf(name);
+  const ci = col("company name"), ti = col("title"), di = col("description"), li = col("location"), si = col("started on"), fi = col("finished on");
+  if (ci < 0 || ti < 0) throw new Error("Positions.csv: needs Company Name and Title columns");
+  const seen = new Map();
+  const out = [];
+  for (const r of rows.slice(hi + 1)) {
+    const org = (r[ci] ?? "").trim(), role = (r[ti] ?? "").trim();
+    if (!org || !role) continue;
+    const start = si >= 0 ? (r[si] ?? "").trim() : "", end = fi >= 0 ? (r[fi] ?? "").trim() : "";
+    let id = "li-" + slugify(`${org} ${role}`).slice(0, 60);
+    const n = (seen.get(id) ?? 0) + 1; seen.set(id, n); if (n > 1) id += `-${n}`;
+    const desc = di >= 0 ? (r[di] ?? "").trim() : "";
+    const points = desc ? desc.split(/\r?\n+/).map((l) => l.replace(/^\s*[-•*·]\s*/, "").trim()).filter(Boolean) : [];
+    /** @type {Record<string, unknown>} */
+    const e = { id, category: "Work experience", role, org, period: [start, end || (start ? "present" : "")].filter(Boolean).join(" – ") || "Dates not listed" };
+    const loc = li >= 0 ? (r[li] ?? "").trim() : "";
+    if (loc) e.location = loc;
+    if (points.length) e.points = points;
+    out.push(e);
+  }
+  return out;
+}

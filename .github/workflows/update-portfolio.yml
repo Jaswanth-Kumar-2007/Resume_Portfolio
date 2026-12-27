@@ -12,14 +12,14 @@ on:
         options:
           - all          # projects + experience
           - projects     # refresh live GitHub status, stars and contributions
-          - experience   # re-validate and publish content/experience.yml
+          - experience   # import LinkedIn positions (content/linkedin/Positions.csv) + publish experience.yml
       deploy:
         description: "Deploy to Vercel after a successful build"
         type: boolean
         default: true
 
 permissions:
-  contents: write   # only used to commit refreshed content/live.generated.json
+  contents: write   # only used to commit refreshed content/*.generated.json
 
 concurrency:
   group: update-portfolio
@@ -52,6 +52,12 @@ jobs:
           # private repos; the built-in token covers public data. Never sent to the browser.
           GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GH_TOKEN || secrets.GITHUB_TOKEN }}
 
+      # Experience: LinkedIn has no public API, so this imports LinkedIn's own data export
+      # (content/linkedin/Positions.csv). With no file present it does nothing and says so.
+      - name: Import LinkedIn positions
+        if: ${{ inputs.scope == 'all' || inputs.scope == 'experience' }}
+        run: npm run content:linkedin
+
       - name: Validate profile, experience, projects and blog content
         run: npm run content:validate
 
@@ -69,12 +75,12 @@ jobs:
 
       - name: Commit refreshed content (only if it changed)
         run: |
-          if git diff --quiet -- content/live.generated.json; then
+          if git diff --quiet -- content/live.generated.json content/linkedin.generated.json; then
             echo "No content changes to commit."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add content/live.generated.json
+            git add content/live.generated.json content/linkedin.generated.json
             git commit -m "chore: update portfolio content"
             git push
           fi

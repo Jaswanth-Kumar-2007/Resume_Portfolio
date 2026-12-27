@@ -20,6 +20,8 @@
   </script>
 </head>
 <body>
+  <div class="curtain" aria-hidden="true"><span class="curtain-mark">JK</span><i class="curtain-line"></i></div>
+  <div class="veil" id="veil" aria-hidden="true"></div>
   <a class="skip" href="#main">Skip to content</a>
 
   <main id="main">
@@ -29,7 +31,7 @@
           <canvas id="brain-canvas" aria-hidden="true"></canvas>
           <svg class="brain-fallback" id="brain-fallback" viewBox="0 0 200 160" role="presentation" focusable="false" aria-hidden="true"></svg>
           <div class="hs-layer" id="hs-layer"></div>
-          <p class="hs-hint" id="hs-hint">Touch a glowing point on the brain to open that section</p>
+          <p class="hs-hint" id="hs-hint">Touch a glowing point to open a section · move over the brain to scatter it</p>
         </div>
         <div class="hero-copy">
           <p class="eyebrow reveal">Data Science and AI · IIT Bhilai</p>
@@ -43,7 +45,7 @@
             <a class="btn btn-ghost" href="#contact">Contact</a>
           </div>
           <nav class="hero-index reveal" id="hero-index" aria-label="Sections">
-            <a href="#about">About</a><a href="#lab">Neural Lab</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#writing">Writing</a><a href="#github">GitHub</a><a href="#contact">Contact</a>
+            <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#writing">Writing</a><a href="#github">GitHub</a><a href="#contact">Contact</a>
           </nav>
         </div>
       </section>
@@ -61,43 +63,39 @@
         </div>
       </section>
 
-      <section id="lab" class="section section-alt" aria-labelledby="lab-title">
-        <div class="wrap">
-          <p class="kicker">02 — Neural Lab</p>
-          <h2 id="lab-title">A small neural network, computed live.</h2>
-          <p class="lede">This is a real 3 → 5 → 4 → 2 network with fixed weights, running in your browser. Pick a view to see what each stage does. The numbers come from the forward and backward formulas, not from a pre-made animation.</p>
-          <div id="lab-root"></div>
-        </div>
-      </section>
-
       <section id="skills" class="section" aria-labelledby="skills-title">
         <div class="wrap">
-          <p class="kicker">03 — Skills</p>
+          <p class="kicker">02 — Skills</p>
           <h2 id="skills-title">What I work with.</h2>
-          <p class="lede">Grouped by area. There are no proficiency scores: each skill says whether I have <em>used</em> it in a project or am still <em>learning</em> it, and where you can see it.</p>
+          <p class="lede">A map you can turn. There are no proficiency scores: each skill says whether I have <em>used</em> it in a project or am still <em>learning</em> it, and which project shows it.</p>
           <div id="skills-root"></div>
         </div>
       </section>
 
       <section id="projects" class="section section-alt" aria-labelledby="projects-title">
         <div class="wrap">
-          <p class="kicker">04 — Projects</p>
-          <h2 id="projects-title">Selected work.</h2>
+          <p class="kicker">03 — Projects</p>
+          <h2 id="projects-title">Things I have built.</h2>
+          <p class="lede">The six repositories pinned on my GitHub profile. Each opens a case study that explains why it exists and how it works.</p>
           <div id="projects-root"></div>
+          <div id="github" class="gh-block" aria-labelledby="gh-title">
+            <h3 id="gh-title" class="gh-heading">GitHub activity</h3>
+            <div id="github-root" aria-live="polite"></div>
+          </div>
         </div>
       </section>
 
       <section id="experience" class="section" aria-labelledby="exp-title">
         <div class="wrap">
-          <p class="kicker">05 — Experience</p>
-          <h2 id="exp-title">Open source and project work.</h2>
+          <p class="kicker">04 — Experience</p>
+          <h2 id="exp-title">Work, open source and projects.</h2>
           <div id="experience-root"></div>
         </div>
       </section>
 
       <section id="education" class="section section-alt" aria-labelledby="edu-title">
         <div class="wrap">
-          <p class="kicker">06 — Education</p>
+          <p class="kicker">05 — Education</p>
           <h2 id="edu-title">Where I study.</h2>
           <div id="education-root"></div>
         </div>
@@ -105,23 +103,15 @@
 
       <section id="writing" class="section" aria-labelledby="writing-title">
         <div class="wrap">
-          <p class="kicker">07 — Writing</p>
+          <p class="kicker">06 — Writing</p>
           <h2 id="writing-title">Technical notes.</h2>
           <div id="writing-root"></div>
         </div>
       </section>
 
-      <section id="github" class="section section-alt" aria-labelledby="gh-title">
-        <div class="wrap">
-          <p class="kicker">08 — GitHub activity</p>
-          <h2 id="gh-title">Activity on GitHub.</h2>
-          <div id="github-root" aria-live="polite"></div>
-        </div>
-      </section>
-
       <section id="contact" class="section" aria-labelledby="contact-title">
         <div class="wrap">
-          <p class="kicker">09 — Contact</p>
+          <p class="kicker">07 — Contact</p>
           <h2 id="contact-title">Let’s talk.</h2>
           <div id="contact-root"></div>
         </div>
