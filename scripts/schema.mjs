@@ -22,6 +22,17 @@ export function validateProject(p, where = "project") {
     if (!["github", "live", "demo", "docs"].includes(k)) e.push(`${where}: unknown link "${k}"`);
     else if (!URL_RE.test(String(v))) e.push(`${where}: link "${k}" is not an http(s) URL`);
   }
+  if (p.case_study !== undefined) {
+    const cs = p.case_study;
+    const text = ["why", "problem", "how_it_works", "contribution"];
+    const lists = ["features", "decisions", "challenges", "limitations", "future"];
+    if (!cs || typeof cs !== "object" || isArr(cs)) e.push(`${where}: case_study must be an object`);
+    else {
+      for (const k of Object.keys(cs)) if (![...text, ...lists].includes(k)) e.push(`${where}: unknown case_study field "${k}"`);
+      for (const k of text) if (cs[k] !== undefined && !isStr(cs[k])) e.push(`${where}: case_study.${k} must be text`);
+      for (const k of lists) if (cs[k] !== undefined && !(isArr(cs[k]) && cs[k].every(isStr))) e.push(`${where}: case_study.${k} must be a list of strings`);
+    }
+  }
   return e;
 }
 
@@ -39,7 +50,7 @@ export function validateProfile(p) {
     if (ids.has(ed.id)) e.push(`profile: duplicate education id "${ed.id}"`);
     ids.add(ed.id);
   }
-  for (const a of p.achievements ?? []) if (!isStr(a.id) || !isStr(a.title)) e.push("profile: achievement needs id and title");
+  if (p.about?.facts !== undefined && !(isArr(p.about.facts) && p.about.facts.every((x) => isStr(x?.label) && isStr(x?.value)))) e.push("profile: about.facts need label and value");
   if (!isArr(p.skills) || p.skills.length === 0) e.push("profile: skills must be a non-empty list");
   for (const g of p.skills ?? []) {
     if (!isStr(g.id) || !isStr(g.label) || !isArr(g.items)) e.push(`profile: skill group needs id, label and items`);
@@ -59,7 +70,8 @@ export function validateExperience(list) {
   const ids = new Set();
   list.forEach((x, i) => {
     const w = `experience[${i}]`;
-    if (!isStr(x?.id) || !isStr(x?.role) || !isStr(x?.org) || !isStr(x?.period)) e.push(`${w}: id, role, org and period are required`);
+    if (!isStr(x?.id) || !isStr(x?.role) || !isStr(x?.org) || !isStr(x?.category)) e.push(`${w}: id, category, role and org are required`);
+    if (x?.project !== undefined && !/^[\w.-]+\/[\w.-]+$/.test(String(x.project))) e.push(`${w}: project must look like "owner/name"`);
     if (ids.has(x?.id)) e.push(`${w}: duplicate id "${x.id}"`);
     ids.add(x?.id);
     if (x?.points !== undefined && !(isArr(x.points) && x.points.every(isStr))) e.push(`${w}: points must be a list of strings`);

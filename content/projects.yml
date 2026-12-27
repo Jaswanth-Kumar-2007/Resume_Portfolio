@@ -1,34 +1,153 @@
 # Your projects. You write the text; the "Update Portfolio" workflow only adds LIVE facts from GitHub
-# (last push, stars, forks, archived). It never sets a project's description, skills or stack.
+# (last push, stars, forks, archived). It never sets a description, skills or a tech stack.
 #
-# repo      owner/name on GitHub (required)
-# title     display name (required)
-# summary   your own description, max 600 characters (required)
-# status    active | ongoing | completed | in-progress | archived | experimental (required;
-#           shown as "archived" automatically if GitHub says the repo is archived)
-# featured  true/false (required)
-# skills    OPTIONAL: what YOU learned or practised in this project (not the tools it was generated with)
-# tags      OPTIONAL: for the tag filter
-# links     OPTIONAL: github (defaults to the repo), live, demo, docs
+# repo, title, summary, status, featured     required
+# skills     OPTIONAL: skills YOU learnt or practised in this project (links the Skills map to projects)
+# tags       OPTIONAL: for the tag filter
+# links      OPTIONAL: github (defaults to the repo), live, demo, docs
+# case_study OPTIONAL: shown in a "Case study" dialog. Every field is optional; empty ones are not shown.
+#              why, problem, how_it_works, contribution (strings)
+#              features, decisions, challenges, limitations, future (lists of strings)
+#            Fill `contribution` and `challenges` yourself: they describe YOUR work and cannot be read from a repo.
+- repo: Jaswanth-Kumar-2007/Kairo
+  title: Kairo
+  summary: >-
+    A personal operating system for academics, tasks, knowledge, focus and goals, shared across a web app,
+    Android, desktop and a browser extension.
+  status: active
+  featured: true
+  tags: [productivity, full-stack, mobile]
+  links:
+    github: https://github.com/Jaswanth-Kumar-2007/Kairo
+    live: https://kairo-pi-sepia.vercel.app
+  case_study:
+    why: Tasks, timetables, notes and goals usually live in separate apps. Kairo is an attempt to keep them in one place on every device.
+    problem: Capturing, organising and scheduling academic and personal work across devices without paying for infrastructure.
+    how_it_works: >-
+      Each client (web, Android, desktop, browser extension) signs in with Firebase Auth and reads and writes its own
+      Firestore data directly; security rules allow only the owner. Anything that needs a secret, a heavy job or another
+      provider (the AI assistant, schedule import, file URLs) goes through serverless API functions that first verify the
+      caller's ID token.
+    features:
+      - Tasks with recurrence, categories, priorities and tags
+      - Semesters, courses, a weekly timetable and exams
+      - A knowledge vault for notes, links and files
+      - Schedule import from a photo, PDF or pasted text, reviewed before saving
+      - An AI assistant that can use your own provider key
+    decisions:
+      - "Free-tier only: a build guard (guard:spark) fails the build if a paid Firebase feature is introduced."
+      - A shared contracts package holds recurrence, reminder and grading rules so every client follows the same logic; the recurrence logic is golden-tested in TypeScript, Kotlin and Dart.
+      - Files are kept out of Firestore and served through signed URLs from a private bucket.
+    limitations:
+      - "The repository's own feature tracker marks many Android features as built but not yet exercised by hand, and offline task creation on Android as planned."
+      - Google sign-in is built but hidden until the provider is enabled.
+- repo: Jaswanth-Kumar-2007/Orbive
+  title: Orbive
+  summary: >-
+    A voice-first AI assistant for Android that opens apps, searches, taps, types and drafts messages for you,
+    in English, Telugu, Hindi or a mix. You bring your own AI keys.
+  status: active
+  featured: true
+  tags: [ai, mobile]
+  links:
+    github: https://github.com/Jaswanth-Kumar-2007/Orbive
+    live: https://orbive.vercel.app
+  case_study:
+    why: Controlling a phone by voice should work in the languages people actually speak, and should not require sending private screens to a server.
+    problem: Turning a spoken request into the right sequence of taps and typing across many different apps, safely.
+    how_it_works: >-
+      A request is planned in one small text-only AI call and then carried out by the phone, with an on-screen cursor
+      showing each step. Common commands use no AI at all.
+    features:
+      - Voice and typed commands in English, Telugu and Hindi, including mixed speech
+      - Ready-made actions for more than 30 apps
+      - A steerable on-screen cursor ("next button", or "show grid" then "box 14")
+      - An AI call assistant
+    decisions:
+      - Payment and identity data is removed before anything is sent to an AI provider, and banking and payment screens are never read.
+      - Text found on screens, web pages and messages is treated as information, never as instructions.
+      - Sending a message needs an explicit "continue", and other risky actions need approval on the phone.
+    limitations:
+      - "Signing in is optional, but when it is used the project documents that administrators can see every signed-in user's settings."
+      - Android 10 or newer only.
+- repo: Jaswanth-Kumar-2007/Job-Radar
+  title: Job Radar
+  summary: >-
+    A job aggregator that watches the career pages of about 2,000 companies and shows real closing deadlines
+    and salaries only when the employer published them.
+  status: active
+  featured: true
+  tags: [data, full-stack]
+  links:
+    github: https://github.com/Jaswanth-Kumar-2007/Job-Radar
+    live: https://job-radar-lilac.vercel.app
+  case_study:
+    why: Job boards often show stale listings and invented urgency. Job Radar only reports what employers actually published.
+    problem: Collecting jobs from thousands of different career sites, keeping them fresh, and not showing wrong deadlines.
+    how_it_works: >-
+      A scheduled GitHub Actions scraper collects jobs from career sites and aggregator APIs about once a week (and
+      retries 12 hours later if a fetch fails) and writes them to the jobs database. A web app reads them through a
+      Redis cache and exposes everything through an open API.
+    features:
+      - About 2,000 company career sites, with duplicates linked across sources
+      - Deadlines and salaries shown only when published
+      - An open API with no key
+      - Saved jobs, follows and notifications for signed-in users
+    decisions:
+      - Accounts and jobs live in separate databases, with read-only standby databases the site falls back to if the primary is down.
+      - "The database cleans itself: jobs are closed when a deadline passes or the employer removes them, and removed after a maximum age. Saved or applied jobs are never deleted."
+    limitations:
+      - Data refreshes about weekly, so it is not real-time.
+      - During a primary-database outage the site is read-only and says so.
+      - Because the first scrape finds every job at once, a large drop is expected when the age limit first applies.
 - repo: Jaswanth-Kumar-2007/AutoML
   title: AutoML Platform
   summary: >-
-    Upload a CSV, pick a target, and run a visual 14-stage machine-learning
-    pipeline: inspection, cleaning, preprocessing, feature engineering,
-    splitting, model recommendation, training, tuning, evaluation, comparison
-    and export. Includes a library of 62 algorithms with interactive demos.
+    Upload a CSV, pick a target, and run a visual 14-stage machine-learning pipeline from inspection to export,
+    with a library of 62 algorithms and interactive demos.
   status: active
   featured: true
-  tags: [ml]
+  tags: [ml, full-stack]
+  links:
+    github: https://github.com/Jaswanth-Kumar-2007/AutoML
+    live: https://auto-ml-eight-dun.vercel.app
+  case_study:
+    why: Beginners often see machine learning as a black box. The platform shows each step of a pipeline and explains it in plain language.
+    problem: Going from a raw table to a trustworthy model without leaking test data or skipping evaluation steps.
+    how_it_works: >-
+      A canvas of 14 stages (dataset upload, inspection, target selection, cleaning, preprocessing, feature engineering,
+      splitting, model recommendation and selection, training, tuning, evaluation, comparison and export) runs each step
+      on a backend and shows the real result. Each model gets a suitability score computed from properties of the dataset.
+    features:
+      - Auto-run mode that pauses at the decisions that matter
+      - A model library with 62 algorithms and interactive demos
+      - A leaderboard with a "why this rank" explanation built from real numbers
+    decisions:
+      - The test set is used for a single final evaluation, and the app warns when it is no longer unbiased.
+      - Plain-language hints and "use the recommended settings" for people new to machine learning.
+    limitations:
+      - Tabular data only.
+      - Database tables are created directly rather than through migrations.
 - repo: Jaswanth-Kumar-2007/Resume_Portfolio
   title: Neural Intelligence Portfolio
   summary: >-
-    This site: a 3D neural-brain hero, an educational neural-network
-    visualiser with real forward and backward passes, a Markdown blog and a
-    manually triggered content-update workflow.
+    This website: a touchable 3D brain as navigation, a neural-network lab that computes real forward and backward
+    passes, a Markdown knowledge base and a manually triggered update workflow.
   status: active
-  featured: true
+  featured: false
   tags: [web]
+  case_study:
+    why: A portfolio should show how I think as well as what I made, so the site explains neural networks with real calculations.
+    how_it_works: >-
+      Content lives in YAML and Markdown files that a build script validates and turns into static data. The 3D scene is
+      loaded lazily. GitHub facts are fetched by a manually run workflow and saved as a snapshot, so visitors never hit the
+      GitHub API.
+    decisions:
+      - A snapshot instead of live browser calls, because anonymous GitHub API requests are rate limited per visitor IP.
+      - The contact form opens the visitor's own email app instead of pretending to send a message.
+    limitations:
+      - Markdown only for articles (no MDX components).
+      - The contact form cannot confirm delivery.
 - repo: Jaswanth-Kumar-2007/Python-Works
   title: Python Works
   summary: Problems and exercises solved in Python while learning the language through coursework.

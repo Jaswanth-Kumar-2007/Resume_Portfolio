@@ -22,50 +22,38 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav" id="nav">
-    <a class="brand" href="#home" aria-label="%NAME% — home"><span class="brand-mark" aria-hidden="true">JK</span><span class="brand-name">%NAME%</span></a>
-    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span><span></span></button>
-    <nav id="nav-links" class="nav-links" aria-label="Primary">
-      <a href="#about">About</a>
-      <a href="#lab">Neural Lab</a>
-      <a href="#skills">Skills</a>
-      <a href="#projects">Projects</a>
-      <a href="#experience">Experience</a>
-      <a href="#education">Education</a>
-      <a href="#writing">Writing</a>
-      <a href="#github">GitHub</a>
-      <a href="#contact" class="nav-cta">Contact</a>
-    </nav>
-  </header>
-
   <main id="main">
     <div id="home-view">
       <section class="hero" id="home" aria-labelledby="hero-title">
-        <div class="hero-stage" id="brain-stage" aria-hidden="true">
-          <canvas id="brain-canvas"></canvas>
-          <svg class="brain-fallback" id="brain-fallback" viewBox="0 0 200 160" role="presentation" focusable="false"></svg>
+        <div class="hero-stage" id="brain-stage">
+          <canvas id="brain-canvas" aria-hidden="true"></canvas>
+          <svg class="brain-fallback" id="brain-fallback" viewBox="0 0 200 160" role="presentation" focusable="false" aria-hidden="true"></svg>
+          <div class="hs-layer" id="hs-layer"></div>
+          <p class="hs-hint" id="hs-hint">Touch a glowing point on the brain to open that section</p>
         </div>
         <div class="hero-copy">
           <p class="eyebrow reveal">Data Science and AI · IIT Bhilai</p>
           <h1 id="hero-title" class="reveal">Jaswanth Kumar</h1>
-          <p class="hero-role reveal">AI / ML <span class="sep">+</span> Software Engineering<span class="rotator" id="rotator" aria-live="off"></span></p>
+          <p class="hero-role reveal" id="hero-role">AI / ML Engineering + Software Development</p>
           <p class="hero-lede reveal" id="hero-lede"></p>
           <div class="hero-actions reveal">
-            <a class="btn btn-primary" href="#projects">View projects</a>
+            <a class="btn btn-primary" href="#projects">Explore Projects</a>
             <a class="btn" id="hero-github" href="https://github.com/Jaswanth-Kumar-2007" target="_blank" rel="noopener noreferrer">GitHub</a>
             <a class="btn" id="hero-resume" href="/Assets/Jaswanth_Kumar_Resume.pdf" download>Resume</a>
             <a class="btn btn-ghost" href="#contact">Contact</a>
           </div>
+          <nav class="hero-index reveal" id="hero-index" aria-label="Sections">
+            <a href="#about">About</a><a href="#lab">Neural Lab</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#writing">Writing</a><a href="#github">GitHub</a><a href="#contact">Contact</a>
+          </nav>
         </div>
-        <a class="scroll-cue" href="#about" aria-label="Scroll to About"><span></span></a>
       </section>
 
       <section id="about" class="section" aria-labelledby="about-title">
         <div class="wrap about-grid">
-          <figure class="portrait"><img src="/Assets/profile.webp" alt="Portrait of Jaswanth Kumar" width="460" height="460" loading="lazy" decoding="async" /></figure>
+          <aside class="facts" aria-label="At a glance"><p class="facts-title">At a glance</p><dl id="about-facts"></dl></aside>
           <div>
             <p class="kicker">01 — About</p>
-            <h2 id="about-title">Curious about how machines learn.</h2>
+            <h2 id="about-title">Curious about how intelligent systems learn.</h2>
             <div id="about-body" class="prose"></div>
             <ul class="chips" id="about-interests" aria-label="Interests"></ul>
             <div class="goal"><span class="goal-label">Professional goal</span><p id="about-goal"></p></div>
@@ -91,7 +79,7 @@
         </div>
       </section>
 
-      <section id="projects" class="section" aria-labelledby="projects-title">
+      <section id="projects" class="section section-alt" aria-labelledby="projects-title">
         <div class="wrap">
           <p class="kicker">04 — Projects</p>
           <h2 id="projects-title">Selected work.</h2>
@@ -99,39 +87,39 @@
         </div>
       </section>
 
-      <section id="experience" class="section section-alt" aria-labelledby="exp-title">
+      <section id="experience" class="section" aria-labelledby="exp-title">
         <div class="wrap">
           <p class="kicker">05 — Experience</p>
-          <h2 id="exp-title">What I have done so far.</h2>
+          <h2 id="exp-title">Open source and project work.</h2>
           <div id="experience-root"></div>
         </div>
       </section>
 
-      <section id="education" class="section" aria-labelledby="edu-title">
+      <section id="education" class="section section-alt" aria-labelledby="edu-title">
         <div class="wrap">
-          <p class="kicker">06 — Education and achievements</p>
-          <h2 id="edu-title">Where I study, and what I have done.</h2>
+          <p class="kicker">06 — Education</p>
+          <h2 id="edu-title">Where I study.</h2>
           <div id="education-root"></div>
         </div>
       </section>
 
-      <section id="writing" class="section section-alt" aria-labelledby="writing-title">
+      <section id="writing" class="section" aria-labelledby="writing-title">
         <div class="wrap">
           <p class="kicker">07 — Writing</p>
-          <h2 id="writing-title">Notes and explainers.</h2>
+          <h2 id="writing-title">Technical notes.</h2>
           <div id="writing-root"></div>
         </div>
       </section>
 
-      <section id="github" class="section" aria-labelledby="gh-title">
+      <section id="github" class="section section-alt" aria-labelledby="gh-title">
         <div class="wrap">
           <p class="kicker">08 — GitHub activity</p>
-          <h2 id="gh-title">Open-source footprint.</h2>
+          <h2 id="gh-title">Activity on GitHub.</h2>
           <div id="github-root" aria-live="polite"></div>
         </div>
       </section>
 
-      <section id="contact" class="section section-alt" aria-labelledby="contact-title">
+      <section id="contact" class="section" aria-labelledby="contact-title">
         <div class="wrap">
           <p class="kicker">09 — Contact</p>
           <h2 id="contact-title">Let’s talk.</h2>
@@ -149,6 +137,8 @@
       <p class="muted">Built with TypeScript, Vite and Three.js.</p>
     </div>
   </footer>
+
+  <a class="fab" id="fab" href="#home" aria-label="Back to the brain map" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="5" cy="7" r="1.6" fill="currentColor"/><circle cx="19" cy="7" r="1.6" fill="currentColor"/><circle cx="6" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="17" r="1.6" fill="currentColor"/><path d="M12 12L5 7M12 12l7-5M12 12l-6 6M12 12l6 5" stroke="currentColor" stroke-width="1" fill="none"/></svg><span id="fab-label">Brain map</span></a>
 
   <noscript><p class="noscript">This portfolio needs JavaScript for its interactive sections. GitHub: <a href="https://github.com/Jaswanth-Kumar-2007">Jaswanth-Kumar-2007</a>. Resume: <a href="/Assets/Jaswanth_Kumar_Resume.pdf">PDF</a>.</p></noscript>
   <script type="module" src="/src/main.ts"></script>

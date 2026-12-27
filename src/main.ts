@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource/instrument-serif";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/wght-italic.css";
 import "./styles/main.css";
 
 import profileJson from "./data/profile.generated.json";
@@ -12,13 +13,14 @@ import type { Experience, GithubSnapshot, Post, Profile, ProjectsData } from "./
 import { $, prefersReducedMotion } from "./lib/dom";
 import { renderAbout } from "./sections/about";
 import { renderSkills } from "./sections/skills";
-import { renderProjects } from "./sections/projects";
+import { openCaseStudy, renderProjects } from "./sections/projects";
 import { renderExperience } from "./sections/experience";
 import { renderEducation } from "./sections/education";
 import { renderBlogList, renderPost } from "./sections/blog";
 import { renderGithub } from "./sections/github";
 import { renderContact } from "./sections/contact";
 import { drawFallback } from "./brain/fallback";
+import type { HotspotDef } from "./brain/brain";
 
 const profile = profileJson as unknown as Profile;
 const projects = projectsJson as unknown as ProjectsData;
@@ -26,88 +28,83 @@ const posts = blogJson as unknown as Post[];
 const experience = experienceJson as unknown as Experience[];
 const github = githubJson as unknown as GithubSnapshot | null;
 
-/* ---------- static content ---------- */
+/* ---------- content ---------- */
+$("#hero-role").textContent = profile.headline;
 $("#hero-lede").textContent = profile.positioning;
 ($("#hero-github") as HTMLAnchorElement).href = profile.links.github;
 ($("#hero-resume") as HTMLAnchorElement).href = `/${profile.resume}`;
 $("#year").textContent = String(new Date().getFullYear());
 renderAbout(profile);
-renderSkills(profile);
+renderSkills(profile, projects.projects);
 renderProjects(projects);
-renderExperience(experience);
+renderExperience(experience, projects.projects, openCaseStudy);
 renderEducation(profile);
 renderBlogList(posts);
 renderContact(profile);
 
-/* ---------- navigation ---------- */
-const nav = $("#nav"), toggle = $<HTMLButtonElement>("#nav-toggle"), links = $("#nav-links");
-toggle.addEventListener("click", () => {
-  const open = toggle.getAttribute("aria-expanded") !== "true";
-  toggle.setAttribute("aria-expanded", String(open));
-  links.classList.toggle("open", open);
-});
-links.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("a")) { links.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); } });
-addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 24), { passive: true });
+/* ---------- brain hotspots are the navigation ----------
+ * Targets are points on the cortex (x lateral, y up, z front) where each section "lives". */
+const HOTSPOTS: HotspotDef[] = [
+  { id: "about", label: "About", href: "#about", target: [0.6, 0.2, 1.15] },
+  { id: "skills", label: "Skills", href: "#skills", target: [0.5, 0.74, 0.55] },
+  { id: "lab", label: "Neural Lab", href: "#lab", target: [0.5, 0.8, -0.15] },
+  { id: "contact", label: "Contact", href: "#contact", target: [0.45, 0.6, -0.8] },
+  { id: "writing", label: "Writing", href: "#writing", target: [0.85, -0.12, 0.85] },
+  { id: "projects", label: "Projects", href: "#projects", target: [0.95, -0.4, 0.1] },
+  { id: "experience", label: "Experience", href: "#experience", target: [0.6, 0.05, -1.15] },
+  { id: "education", label: "Education", href: "#education", target: [0.0, -0.62, -1.0] },
+  { id: "github", label: "GitHub", href: "#github", target: [0.0, -1.1, -0.45] },
+];
+const hero = $("#home");
+const stage = $("#brain-stage");
+drawFallback($("#brain-fallback") as unknown as SVGElement);
 
-const navLinks = [...links.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
-const sectionIo = new IntersectionObserver((entries) => {
-  for (const en of entries) if (en.isIntersecting) navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${en.target.id}`));
-}, { rootMargin: "-45% 0px -50% 0px" });
-document.querySelectorAll("#home-view > section").forEach((s) => sectionIo.observe(s));
-
-/* ---------- rotating role line (kept from the original site) ---------- */
-const roles = ["Passionate developer", "Problem solver", "Lifelong learner"];
-const rot = $("#rotator");
-rot.textContent = ` · ${roles[0]}`;
-if (!prefersReducedMotion()) {
-  let i = 0;
-  setInterval(() => { if (!document.hidden) { i = (i + 1) % roles.length; rot.textContent = ` · ${roles[i]}`; } }, 3500);
-}
-
-/* ---------- lazy heavy parts ---------- */
-const whenVisible = (el: Element, fn: () => void, margin = "200px") => {
-  const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); fn(); } }, { rootMargin: margin });
-  io.observe(el);
-};
-
-// Neural lab: loaded when scrolled near
-whenVisible($("#lab"), () => {
-  void import("./nn/visualizer").then((m) => m.mountNeuralLab($("#lab-root")));
-}, "400px");
-
-// GitHub activity: fetched when scrolled near
-let stopGithub: (() => void) | null = null;
-whenVisible($("#github"), () => { stopGithub = renderGithub(profile.github_user, github, projects.projects, projects.generatedAt); }, "300px");
-addEventListener("pagehide", () => stopGithub?.());
-
-// 3D brain: dynamic import so three.js never blocks first paint
 function hasWebGL(): boolean {
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
 }
-const stage = $("#brain-stage");
-drawFallback($("#brain-fallback") as unknown as SVGElement);
 if (hasWebGL()) {
   const start = () => {
     void import("./brain/brain")
       .then((m) => {
         const lite = innerWidth < 720 || (navigator.hardwareConcurrency ?? 8) <= 2;
-        m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite });
+        m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots: HOTSPOTS, overlay: $("#hs-layer") });
         stage.classList.add("ready");
+        hero.classList.add("has-hotspots");
       })
       .catch(() => stage.classList.add("failed"));
   };
   if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 }); else setTimeout(start, 200);
 } else stage.classList.add("failed");
 
-/* ---------- tiny router for blog posts ---------- */
+/* ---------- floating "back to the brain" button + current section ---------- */
+const fab = $("#fab"), fabLabel = $("#fab-label");
+const names = new Map(HOTSPOTS.map((h) => [h.id, h.label]));
+addEventListener("scroll", () => { fab.hidden = scrollY < innerHeight * 0.6; }, { passive: true });
+const sectionIo = new IntersectionObserver((entries) => {
+  for (const en of entries) if (en.isIntersecting) fabLabel.textContent = names.get(en.target.id) ?? "Brain map";
+}, { rootMargin: "-45% 0px -50% 0px" });
+document.querySelectorAll("#home-view > section").forEach((s) => sectionIo.observe(s));
+
+/* ---------- lazy heavy parts ---------- */
+const whenVisible = (el: Element, fn: () => void, margin = "200px") => {
+  const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); fn(); } }, { rootMargin: margin });
+  io.observe(el);
+};
+whenVisible($("#lab"), () => { void import("./nn/visualizer").then((m) => m.mountNeuralLab($("#lab-root"))); }, "400px");
+let stopGithub: (() => void) | null = null;
+whenVisible($("#github"), () => { stopGithub = renderGithub(profile.github_user, github, projects.projects, projects.generatedAt); }, "300px");
+addEventListener("pagehide", () => stopGithub?.());
+
+/* ---------- tiny router for article pages ---------- */
 const homeView = $("#home-view"), postView = $("#post-view");
 const baseTitle = document.title;
 function route(): void {
   const m = /^#\/writing\/([\w-]+)$/.exec(location.hash);
   if (m) {
     homeView.hidden = true; postView.hidden = false;
-    renderPost(postView, posts.find((p) => p.slug === m[1]));
+    renderPost(postView, posts.find((p) => p.slug === m[1]), posts);
     scrollTo(0, 0); postView.focus({ preventScroll: true });
+    fab.hidden = true;
   } else if (!postView.hidden) {
     postView.hidden = true; homeView.hidden = false; document.title = baseTitle;
     const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
@@ -116,5 +113,4 @@ function route(): void {
 }
 addEventListener("hashchange", route);
 route();
-
 document.documentElement.classList.add("js-ready");

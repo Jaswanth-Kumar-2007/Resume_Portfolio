@@ -14,7 +14,7 @@ export function renderBlogList(posts: Post[]): void {
   const apply = () => {
     const rows = filterPosts(posts, { query: search.value, tag });
     list.replaceChildren(...rows.map((p) => h("li", { class: "post-card" },
-      h("p", { class: "muted" }, `${formatDate(p.date)} · ${p.minutes} min read`),
+      h("p", { class: "post-meta" }, h("span", { class: "post-cat" }, p.tags[0] ?? "note"), ` · ${formatDate(p.date)} · ${p.minutes} min read`),
       h("h3", {}, h("a", { href: `#/writing/${p.slug}` }, p.title)),
       h("p", {}, p.summary),
       h("ul", { class: "chips" }, ...p.tags.map((t) => h("li", { class: "chip" }, t))))));
@@ -31,9 +31,9 @@ export function renderBlogList(posts: Post[]): void {
   apply();
 }
 
-export function renderPost(view: HTMLElement, post: Post | undefined): void {
+export function renderPost(view: HTMLElement, post: Post | undefined, all: Post[] = []): void {
   if (!post) {
-    view.replaceChildren(h("div", { class: "wrap post-wrap" }, h("a", { class: "back", href: "#writing" }, "← Back to writing"), h("h1", {}, "Post not found"), h("p", {}, "That post does not exist or was removed.")));
+  view.replaceChildren(h("div", { class: "wrap post-wrap" }, h("a", { class: "back", href: "#writing" }, "← Back to writing"), h("h1", {}, "Post not found"), h("p", {}, "That post does not exist or was removed.")));
     return;
   }
   const body = h("div", { class: "prose post-body" });
@@ -43,11 +43,16 @@ export function renderPost(view: HTMLElement, post: Post | undefined): void {
     e.preventDefault();
     document.getElementById(a.dataset.toc!)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
+  const related = all.filter((x) => x.slug !== post.slug).map((x) => ({ x, shared: x.tags.filter((t) => post.tags.includes(t)).length })).sort((a, b) => b.shared - a.shared || b.x.date.localeCompare(a.x.date)).slice(0, 2).map((r) => r.x);
+  const relatedBlock = related.length ? h("aside", { class: "related", "aria-label": "Related articles" }, h("h2", {}, "Keep reading"),
+    h("ul", { class: "posts" }, ...related.map((r) => h("li", { class: "post-card" }, h("p", { class: "post-meta" }, h("span", { class: "post-cat" }, r.tags[0] ?? "note"), ` · ${r.minutes} min read`), h("h3", {}, h("a", { href: `#/writing/${r.slug}` }, r.title)), h("p", {}, r.summary))))) : null;
   view.replaceChildren(h("div", { class: "wrap post-wrap" },
     h("a", { class: "back", href: "#writing" }, "← Back to writing"),
-    h("p", { class: "muted" }, `${formatDate(post.date)} · ${post.minutes} min read`),
+    h("p", { class: "post-meta" }, h("span", { class: "post-cat" }, post.tags[0] ?? "note"), ` · ${formatDate(post.date)} · ${post.minutes} min read`),
     h("h1", {}, post.title),
     h("ul", { class: "chips" }, ...post.tags.map((t) => h("li", { class: "chip" }, t))),
-    h("div", { class: "post-grid" }, body, toc)));
+    h("p", { class: "lede post-lede" }, post.summary),
+    h("div", { class: "post-grid" }, body, toc),
+    ...(relatedBlock ? [relatedBlock] : [])));
   document.title = `${post.title} — Jaswanth Kumar`;
 }

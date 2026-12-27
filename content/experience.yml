@@ -1,20 +1,44 @@
-# Your experience. Edit this file, then run the "Update Portfolio" workflow with scope "experience" (or "all").
-# Newest first. Only list what is true: nothing is generated or inferred.
-- id: iit-bhilai-student
-  role: Undergraduate student
-  org: Indian Institute of Technology (IIT) Bhilai
-  type: Education
-  period: Jul 2025 – present
-  location: Chhattisgarh, India (on-site)
-  points:
-    - Pursuing a B.Tech in Data Science and Artificial Intelligence.
-    - Building programming skills, particularly in Python, and exploring data science and AI concepts.
+# Experience: open source, project development and milestones. Only verified entries.
+# Edit this file, then run "Update Portfolio" with scope "experience" (or "all").
+# category: any heading you like; entries with the same category are grouped. Education lives in profile.yml.
 - id: hacktoberfest-2025
-  role: Open-source contributor
-  org: Hacktoberfest 2025
-  type: Open source
+  category: Open-source contributions
+  role: Hacktoberfest 2025 contributor
+  org: Hacktoberfest
   period: Oct 2025
   location: Remote
   points:
     - Had six pull requests accepted.
-    - Earned the Hacktoberfest "Super Contributor" badge.
+    - Earned the "Super Contributor" badge.
+- id: project-kairo
+  category: Project development
+  role: Author — Kairo
+  org: Personal project
+  period: Dec 2026 – present
+  points:
+    - A cross-platform productivity system (web, Android, desktop, extension).
+  project: Jaswanth-Kumar-2007/Kairo
+- id: project-orbive
+  category: Project development
+  role: Author — Orbive
+  org: Personal project
+  period: Dec 2026 – present
+  points:
+    - A voice-first AI assistant for Android.
+  project: Jaswanth-Kumar-2007/Orbive
+- id: project-job-radar
+  category: Project development
+  role: Author — Job Radar
+  org: Personal project
+  period: Dec 2026 – present
+  points:
+    - A job aggregator with deadline accuracy and a failover database design.
+  project: Jaswanth-Kumar-2007/Job-Radar
+- id: project-automl
+  category: Project development
+  role: Author — AutoML Platform
+  org: Personal project
+  period: Dec 2026 – present
+  points:
+    - A visual 14-stage machine-learning pipeline with a 62-algorithm library.
+  project: Jaswanth-Kumar-2007/AutoML

@@ -28,9 +28,18 @@ export function renderContact(p: Profile): void {
     const mail = h("input", { id: "email", name: "email", type: "email", autocomplete: "email", required: true });
     const msg = h("textarea", { id: "message", name: "message", rows: 5, required: true, maxlength: 2000 });
     const status = h("p", { class: "form-status", role: "status" });
+    const copyMsg = h("button", { class: "btn btn-sm", type: "button" }, "Copy message");
+    const copyAddr = h("button", { class: "btn btn-sm", type: "button" }, "Copy my email address");
+    const copy = async (text: string, btn: HTMLElement) => {
+      try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch { btn.textContent = "Copy failed: select the text manually"; }
+      setTimeout(() => { btn.textContent = btn === copyMsg ? "Copy message" : "Copy my email address"; }, 2500);
+    };
+    const fallback = h("div", { class: "form-fallback", hidden: true }, copyMsg, copyAddr);
+    copyMsg.addEventListener("click", () => void copy(`${msg.value.trim()}\n\n— ${name.value.trim()} (${mail.value.trim()})`, copyMsg));
+    copyAddr.addEventListener("click", () => void copy(email, copyAddr));
     const f = h("form", { class: "contact-form", novalidate: true }, field("name", "Your name", name), field("email", "Your email", mail), field("message", "Message", msg),
-      h("button", { class: "btn btn-primary", type: "submit" }, "Open in my email app"), status,
-      h("p", { class: "muted fine" }, "There is no server behind this form. Submitting opens your own email app with the message filled in, so nothing is stored or sent without you pressing Send there."));
+      h("button", { class: "btn btn-primary", type: "submit" }, "Open in my email app"), status, fallback,
+      h("p", { class: "muted fine" }, "This form does not send anything itself. It checks your input, then opens your own email app with the message filled in. The message is only sent when you press Send there, and this site cannot tell whether you did."));
     f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const values: ContactValues = { name: name.value, email: mail.value, message: msg.value };
@@ -43,7 +52,9 @@ export function renderContact(p: Profile): void {
       });
       const first = (["name", "email", "message"] as const).find((k) => errs[k]);
       if (first) { $(`#${first}`, f).focus(); status.textContent = ""; return; }
-      status.textContent = "Opening your email app…";
+      status.textContent = "Opening your email app. Nothing has been sent yet: press Send there. If nothing opened, copy the message below.";
+      status.classList.add("show");
+      fallback.hidden = false;
       window.location.href = buildMailto(email, values);
     });
     form = f;

@@ -39,3 +39,22 @@ describe("mlp", () => {
     expect(loss(forward(net, x).a[3]!, t)).toBeLessThan(before * 0.5);
   });
 });
+
+import { explainNeuron } from "../src/nn/mlp";
+describe("explainNeuron", () => {
+  const net = createNet([3, 5, 4, 2]);
+  const pass = forward(net, x);
+  const g = backward(net, pass, t);
+  it("forward sum matches the real pre-activation", () => {
+    const e = explainNeuron(net, pass, g, t, 1, 2, "forward");
+    const z = e.rows.find((r) => r.k === "z = sum")!;
+    expect(parseFloat(z.v)).toBeCloseTo(pass.z[1]![2]!, 3);
+    expect(e.rows.length).toBe(3 + 3);
+  });
+  it("backward explanation reports the real delta and weight gradients", () => {
+    const e = explainNeuron(net, pass, g, t, 3, 0, "backward");
+    expect(parseFloat(e.rows.find((r) => r.k === "error signal δ")!.v)).toBeCloseTo(g.delta[3]![0]!, 3);
+    expect(e.rows.filter((r) => r.k.startsWith("∂L/∂w")).length).toBe(4);
+  });
+  it("input layer has nothing to learn", () => expect(explainNeuron(net, pass, g, t, 0, 1, "backward").rows[1]!.v).toContain("none"));
+});

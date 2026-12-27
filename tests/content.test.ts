@@ -31,7 +31,7 @@ describe("content validation", () => {
   });
   it("marks archived repos as archived", () => expect(applyLive(good, { archived: true }).status).toBe("archived"));
   it("validates experience", () => {
-    const ok = { id: "a", role: "r", org: "o", period: "2025" };
+    const ok = { id: "a", category: "c", role: "r", org: "o", period: "2025" };
     expect(validateExperience([ok])).toEqual([]);
     expect(validateExperience([ok, ok])).not.toEqual([]);
     expect(validateExperience([{ id: "b" }])).not.toEqual([]);
