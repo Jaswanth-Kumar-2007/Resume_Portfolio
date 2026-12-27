@@ -1,76 +1,66 @@
 /**
- * Opening animation: a side view of a brain draws itself as a network. Points start scattered, glide onto the outline of
- * the cerebrum, cerebellum and brainstem, then the outline and the folds (central sulcus, lateral fissure, gyri) are
- * traced and connected line by line. Runs under the opening curtain and stops by itself.
+ * Opening animation: the real brain's side view assembles as a glowing network. Points drift in from all around, settle on
+ * the surface of the cortex (creases first, so the folds read), join up with their neighbours, and a bright scan line
+ * rises through the brain, the same scan the 3D brain uses when it appears. Runs under the opening curtain.
  */
-type V = [number, number];
-
-function spline(pts: V[], closed: boolean, per = 10): V[] {            // Catmull-Rom through the control points
-  const out: V[] = [], n = pts.length;
-  const at = (i: number) => pts[closed ? (i + n) % n : Math.min(n - 1, Math.max(0, i))] as V;
-  for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-    for (let s = 0; s < per; s++) {
-      const t = s / per, t2 = t * t, t3 = t2 * t;
-      out.push([0, 1].map((k) => 0.5 * (2 * p1[k]! + (p2[k]! - p0[k]!) * t + (2 * p0[k]! - 5 * p1[k]! + 4 * p2[k]! - p3[k]!) * t2 + (3 * p1[k]! - 3 * p2[k]! - p0[k]! + p3[k]!) * t3)) as V);
-    }
-  }
-  if (!closed) out.push(pts[n - 1] as V);
-  return out;
-}
+import { brainCloud, fetchBrainData, type BrainCloud } from "../brain/data";
 
 export function playIntro(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const W = canvas.width, H = canvas.height;
-  let seed = 11;
+  let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  // coordinates: x -1 (front) .. 1 (back), y -1 (top) .. 1 (bottom)
-  const outline = spline([[-0.96, 0.04], [-0.9, -0.22], [-0.7, -0.5], [-0.4, -0.68], [-0.02, -0.76], [0.38, -0.7], [0.72, -0.5], [0.92, -0.2], [0.96, 0.1], [0.84, 0.3], [0.62, 0.34], [0.4, 0.36], [0.2, 0.5], [-0.05, 0.54], [-0.3, 0.46], [-0.52, 0.34], [-0.72, 0.3], [-0.9, 0.22]], true, 9);
-  const lines: V[][] = [
-    outline,
-    spline([[0.5, 0.4], [0.62, 0.62], [0.82, 0.66], [0.98, 0.54], [0.92, 0.38]], false, 8),                    // cerebellum
-    spline([[0.62, 0.48], [0.76, 0.5], [0.9, 0.46]], false, 6), spline([[0.58, 0.56], [0.76, 0.6], [0.94, 0.54]], false, 6),
-    spline([[0.22, 0.5], [0.28, 0.72], [0.34, 0.94]], false, 8), spline([[0.36, 0.44], [0.44, 0.7], [0.5, 0.92]], false, 8),   // brainstem
-    spline([[0.04, -0.75], [0.12, -0.5], [0.04, -0.24], [0.14, 0.0], [0.1, 0.2]], false, 9),                    // central sulcus
-    spline([[-0.58, 0.3], [-0.3, 0.14], [0.0, 0.1], [0.32, 0.0], [0.6, -0.08]], false, 9),                      // lateral fissure
-    spline([[-0.82, -0.3], [-0.62, -0.12], [-0.5, -0.36], [-0.3, -0.18], [-0.16, -0.4], [-0.06, -0.22]], false, 8),
-    spline([[0.3, -0.66], [0.26, -0.4], [0.42, -0.28], [0.46, -0.06], [0.62, 0.0]], false, 8),
-    spline([[0.7, -0.4], [0.58, -0.22], [0.72, -0.06], [0.84, 0.1]], false, 8),
-    spline([[-0.7, 0.0], [-0.5, 0.06], [-0.4, -0.08], [-0.2, 0.0]], false, 8),
-    spline([[0.0, 0.34], [0.2, 0.26], [0.34, 0.14], [0.5, 0.2]], false, 8),
-  ];
-  const X = (x: number) => W / 2 + x * W * 0.4, Y = (y: number) => H * 0.46 + y * H * 0.38;
-  const nodes: { tx: number; ty: number; sx: number; sy: number; r: number; line: number; k: number; key: boolean }[] = [];
-  lines.forEach((ln, li) => ln.forEach((p, k) => {
-    if (k % 2) return;                                            // every other sample becomes a node; the lines still follow the curve
-    const a = rnd() * 6.28, d = 0.45 + rnd() * 0.5;
-    nodes.push({ tx: X(p[0]), ty: Y(p[1]), sx: W / 2 + Math.cos(a) * W * d, sy: H / 2 + Math.sin(a) * H * d, r: 1.1 + rnd() * 1.6, line: li, k, key: rnd() < 0.12 });
-  }));
   const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
   const t0 = performance.now();
-  const frame = (now: number) => {
-    const t = (now - t0) / 1000;
-    ctx.clearRect(0, 0, W, H);
-    const move = ease(t / 1.2);
-    ctx.lineJoin = "round";
-    lines.forEach((ln, li) => {                                    // trace each curve in turn, outline first
-      const start = 0.7 + li * 0.1, prog = Math.min(1, Math.max(0, (t - start) / 0.75));
-      if (prog <= 0) return;
-      const upto = Math.floor(ln.length * prog);
-      ctx.beginPath();
-      ln.slice(0, Math.max(2, upto)).forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))));
-      ctx.strokeStyle = `rgba(255,255,255,${li === 0 ? 0.85 : 0.5})`; ctx.lineWidth = li === 0 ? 1.6 : 1.1; ctx.shadowColor = "#fff"; ctx.shadowBlur = li === 0 ? 8 : 4; ctx.stroke(); ctx.shadowBlur = 0;
-    });
-    for (const n of nodes) {
-      const x = n.sx + (n.tx - n.sx) * move, y = n.sy + (n.ty - n.sy) * move;
-      const a = Math.min(1, t / 0.4), pulse = 1 + (n.key ? 0.5 : 0.15) * Math.sin(t * 5 + n.k);
-      const g = ctx.createRadialGradient(x, y, 0, x, y, n.r * (n.key ? 7 : 4.5));
-      g.addColorStop(0, `rgba(255,255,255,${(n.key ? 0.75 : 0.5) * a})`); g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, n.r * (n.key ? 7 : 4.5), 0, 7); ctx.fill();
-      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(x, y, n.r * pulse * (n.key ? 1.4 : 1), 0, 7); ctx.fill();
+
+  void fetchBrainData().then((data) => {
+    const cloud: BrainCloud = brainCloud(data, 0.052);
+    const n = cloud.x.length;
+    const scale = Math.min((W * 0.8) / 2.7, (H * 0.6) / 1.9);
+    const cx = W / 2, cy = H * 0.5;
+    const tx = new Float32Array(n), ty = new Float32Array(n), sx = new Float32Array(n), sy = new Float32Array(n), r = new Float32Array(n), delay = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      tx[i] = cx + (cloud.x[i] as number) * scale; ty[i] = cy + ((cloud.y[i] as number) + 0.05) * scale;
+      const a = rnd() * 6.283, d = 0.5 + rnd() * 0.7;
+      sx[i] = cx + Math.cos(a) * W * d * 0.6; sy[i] = cy + Math.sin(a) * H * d * 0.7;
+      r[i] = (cloud.key[i] ? 1.5 : 1.0) + rnd() * 0.7; delay[i] = rnd() * 0.5;
     }
-    if (t < 4.2) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+    const px = new Float32Array(n), py = new Float32Array(n);
+    let minY = 1e9, maxY = -1e9;
+    for (let i = 0; i < n; i++) { minY = Math.min(minY, ty[i] as number); maxY = Math.max(maxY, ty[i] as number); }
+
+    const frame = (now: number) => {
+      const t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < n; i++) {
+        const m = ease((t - (delay[i] as number)) / 1.5);
+        px[i] = (sx[i] as number) + ((tx[i] as number) - (sx[i] as number)) * m;
+        py[i] = (sy[i] as number) + ((ty[i] as number) - (sy[i] as number)) * m;
+      }
+      const scan = maxY - ((t - 1.0) / 2.2) * (maxY - minY + 40) ;            // the scan rises from the bottom of the brain
+      const link = ease((t - 0.9) / 1.2);
+      ctx.lineWidth = 0.7; ctx.lineCap = "round";
+      ctx.strokeStyle = `rgba(255,255,255,${0.26 * link})`;
+      ctx.beginPath();
+      for (const [a, b] of cloud.edges) { ctx.moveTo(px[a] as number, py[a] as number); ctx.lineTo(px[b] as number, py[b] as number); }
+      ctx.stroke();
+      // lines the scan has just passed glow
+      if (t > 1.0) {
+        ctx.strokeStyle = `rgba(255,255,255,${0.55 * link})`; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const [a, b] of cloud.edges) { const yy = py[a] as number; if (Math.abs(yy - scan) < 16) { ctx.moveTo(px[a] as number, yy); ctx.lineTo(px[b] as number, py[b] as number); } }
+        ctx.stroke();
+      }
+      for (let i = 0; i < n; i++) {
+        const a = Math.min(1, t / 0.5);
+        const lit = Math.max(0, 1 - Math.abs((py[i] as number) - scan) / 26);
+        ctx.fillStyle = `rgba(255,255,255,${(0.55 + 0.45 * lit) * a})`;
+        ctx.beginPath(); ctx.arc(px[i] as number, py[i] as number, (r[i] as number) * (1 + lit * 0.9), 0, 6.283); ctx.fill();
+        if (lit > 0.35) { ctx.fillStyle = `rgba(255,255,255,${0.12 * lit})`; ctx.beginPath(); ctx.arc(px[i] as number, py[i] as number, (r[i] as number) * 5, 0, 6.283); ctx.fill(); }
+      }
+      if (t < 4.2) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }).catch(() => { /* the curtain still lifts; the 3D brain has its own fallback */ });
 }

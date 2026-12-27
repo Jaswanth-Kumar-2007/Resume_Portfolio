@@ -8,7 +8,7 @@ positioning: >-
   Artificial Intelligence at IIT Bhilai.
 location: Chhattisgarh, India
 github_user: Jaswanth-Kumar-2007
-site_url: https://resume-portfolio.vercel.app   # set to your real deployed URL
+site_url: https://kjk.runs-on.dev/   # set to your real deployed URL
 resume: Assets/Jaswanth_Kumar_Resume.pdf
 links:
   github: https://github.com/Jaswanth-Kumar-2007
@@ -54,7 +54,7 @@ education:
     institution: Indian Institute of Technology (IIT) Bhilai
     period: Jul 2025 – present
     detail: Graduation year 2029.
-    cgpa: null            # set e.g. cgpa: "8.5 / 10" when you want it displayed
+    cgpa: "8.97 / 10"
   - id: school-10
     level: School
     title: 10th grade (SSC, State Board of Secondary Education)
@@ -66,8 +66,9 @@ education:
     level: Intermediate
     title: Intermediate
     institution: Sri Chaitanya College
-    period: ""
-    detail: Completed at Sri Chaitanya College (details such as marks not published on the previous site).
+    period: 2023 – 2025
+    detail: Intermediate (Classes 11 and 12) at Sri Chaitanya College.
+    score: 92%
 
 # Achievements. Optional `link` opens as a GitHub button. It points at your GitHub profile for now:
 # replace it with the repository URL when you have one (e.g. https://github.com/Jaswanth-Kumar-2007/<repo>).

@@ -1,5 +1,6 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from "three";
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from "three";
 import { Disposer } from "../lib/dom";
+import { fetchBrainData } from "./data";
 
 export interface HotspotDef { id: string; label: string; href: string; target: [number, number, number] }
 export interface BrainOptions { reducedMotion: boolean; lite: boolean; hotspots: HotspotDef[]; overlay: HTMLElement }
@@ -23,16 +24,8 @@ function mulberry(seed: number): () => number {
 export interface BrainMesh { geometry: BufferGeometry; surface: Float32Array; surfaceCount: number }
 
 export async function loadBrainMesh(url: string): Promise<BrainMesh> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`brain model: HTTP ${res.status}`);
-  const buf = await res.arrayBuffer();
-  const head = new Uint32Array(buf, 0, 2), n = head[0] as number, idxCount = head[1] as number;
-  const posArr = new Float32Array(buf, 8, n * 3);
-  const foldOff = 8 + n * 12, foldBytes = new Uint8Array(buf, foldOff, n);
-  const idxOff = foldOff + n + ((4 - (n % 4)) % 4);
-  const idx = new Uint16Array(buf, idxOff, idxCount);
-  const fold = new Float32Array(n);
-  for (let i = 0; i < n; i++) fold[i] = (foldBytes[i] as number) / 255;
+  const data = await fetchBrainData(url);
+  const n = data.fold.length, posArr = data.pos, fold = data.fold, idx = data.idx;
 
   const indexed = new BufferGeometry();
   indexed.setAttribute("position", new BufferAttribute(posArr, 3));
@@ -103,27 +96,27 @@ const VERT = /* glsl */ `
   }`;
 const FRAG = /* glsl */ `
   precision highp float;
-  uniform vec3 uBase, uRim; uniform float uReveal, uTime;
+  uniform vec3 uBase, uRim; uniform float uReveal, uTime, uSweep;
   varying vec3 vN; varying vec3 vV; varying float vFold; varying float vFade; varying vec3 vPos;
   void main() {
-    vec3 n = normalize(vN), v = normalize(vV);
-    vec3 key = normalize(vec3(-0.5, 0.65, 0.75)), fill = normalize(vec3(0.7, -0.1, 0.5)), back = normalize(vec3(0.2, 0.5, -0.9));
-    float dif = max(dot(n, key), 0.0) * 0.8 + max(dot(n, fill), 0.0) * 0.2;
-    float fres = pow(1.0 - max(dot(n, v), 0.0), 1.8);
-    float crevice = 1.0 - smoothstep(0.0, 0.5, vFold);                       // dark, deep sulci
-    float flank = smoothstep(0.05, 0.45, vFold) * (1.0 - smoothstep(0.55, 1.0, vFold)); // glossy edge of each gyrus
-    float spec = pow(max(dot(reflect(-key, n), v), 0.0), 38.0);
-    vec3 col = uBase * (0.07 + 0.5 * dif) * mix(0.35, 1.0, smoothstep(0.1, 0.8, vFold));
-    col += uRim * (fres * (0.55 + 0.6 * max(dot(n, back), 0.0)) + flank * (0.1 + 0.55 * fres) + spec * 0.55);
-    col *= 1.0 - 0.55 * crevice;
-    // a band of white light sweeps across the cortex and lights the mesh lines as it passes
+    if (vPos.y > uSweep) discard;                                             // the opening scan: the brain is drawn from the bottom up
+    vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+    vec3 v = normalize(vV);
+    vec3 key = normalize(vec3(-0.5, 0.65, 0.75));
+    // hollow, glass-like look: only edges, folds and a faint skin glow, so the far side shows through
+    float fres = pow(1.0 - abs(dot(n, v)), 2.0);
+    float sulcus = 1.0 - smoothstep(0.0, 0.42, vFold);                          // the creases glow like etched lines
+    float crown = smoothstep(0.55, 1.0, vFold);
+    float spec = pow(max(dot(reflect(-key, n), v), 0.0), 30.0);
+    float g = fres * 0.62 + sulcus * (0.07 + 0.2 * fres) + crown * 0.012 + spec * 0.12;
     float band = pow(max(0.0, sin(vPos.z * 1.7 + vPos.y * 1.1 - uTime * 0.8)), 28.0);
-    col += vec3(1.0) * (band * 0.03) * (1.0 - vFade);
-    float a = uReveal * (1.0 - vFade * 0.55);
-    gl_FragColor = vec4(col, a);
+    g += band * 0.03;
+    float scan = smoothstep(0.16, 0.0, uSweep - vPos.y);                        // bright front of the opening scan
+    vec3 col = (uBase * g + uRim * scan * (0.35 + fres)) * uReveal * (1.0 - vFade * 0.6);
+    gl_FragColor = vec4(col, 1.0);
   }`;
 
-const BASE = new Color("#e4e4e4");
+const BASE = new Color("#f2f2f2");
 const RIM = new Color("#ffffff");
 const BASE_YAW = -Math.PI / 2 + 0.28;     // lateral view: the front of the brain points toward the text
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -146,8 +139,8 @@ export async function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, o
 
   const shared = { uIntro: { value: 1 }, uHover: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.6 }, uMouse: { value: new Vector2(9, 9) } };
   const material = new ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: true,
-    uniforms: { ...shared, uReveal: { value: 0 }, uTime: { value: 0 }, uBase: { value: BASE }, uRim: { value: RIM } },
+    vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, side: DoubleSide, blending: AdditiveBlending,
+    uniforms: { ...shared, uReveal: { value: 0 }, uTime: { value: 0 }, uSweep: { value: -2 }, uBase: { value: BASE }, uRim: { value: RIM } },
   });
   const brain = new Mesh(mesh.geometry, material);
   brain.frustumCulled = false;
@@ -193,7 +186,7 @@ export async function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, o
       s.x = (world.x * 0.5 + 0.5) * W; s.y = (-world.y * 0.5 + 0.5) * H;
       s.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
       s.el.dataset.side = s.x > W * 0.52 ? "right" : "left";
-      s.el.classList.toggle("on", reveal > 0.92 && shared.uIntro.value < 0.02);
+      s.el.classList.toggle("on", reveal > 0.92 && material.uniforms.uSweep!.value > 1.45);
       s.el.classList.toggle("back", !s.facing);
       s.el.tabIndex = s.facing ? 0 : -1;
     });
@@ -205,8 +198,10 @@ export async function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, o
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const el = (now - t0) / 1000;
     const reveal = opts.reducedMotion ? 1 : easeOut(el / 1.6);
-    const intro = opts.reducedMotion ? 0 : 1 - easeOut(el / 3.4);
-    shared.uIntro.value = intro;
+    const scanT = opts.reducedMotion ? 1 : Math.min(1, Math.max(0, (el - 0.15) / 2.7));
+    const sweep = -1.1 + (scanT * scanT * (3 - 2 * scanT)) * 2.7;              // eased, bottom to top
+    material.uniforms.uSweep!.value = sweep;
+    shared.uIntro.value = 0;
     material.uniforms.uReveal!.value = reveal; material.uniforms.uTime!.value = el;
     // scatter eases in quickly and merges back more slowly
     const k = 1 - Math.exp(-dt * (hoverTarget > shared.uHover.value ? 7 : 3.2));
@@ -216,7 +211,8 @@ export async function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, o
     shared.uMouse.value.y += (pointer.y - shared.uMouse.value.y) * (shared.uMouse.value.y > 5 ? 1 : mk);
     cur.x += (target.x - cur.x) * 0.045; cur.y += (target.y - cur.y) * 0.045;
     const sway = opts.reducedMotion ? 0 : Math.sin(el * 0.22) * 0.1;
-    group.rotation.y = BASE_YAW + sway + cur.x * 0.2;
+    const turn = opts.reducedMotion ? 0 : (1 - easeOut(el / 3.2)) * 0.9;           // settles into the side view while it is drawn
+    group.rotation.y = BASE_YAW + sway + cur.x * 0.2 + turn;
     group.rotation.x = 0.04 + cur.y * 0.08;
     camera.position.lerpVectors(camHome.clone().multiplyScalar(1.5), camHome, reveal);
     camera.lookAt(0, -0.12, 0);

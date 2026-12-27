@@ -746,3 +746,158 @@ body.in-post .rail { display: none; }
   .hero-actions a, .hero-actions button { min-height: 44px; }
 }
 @media (max-width: 640px) { .contact-link { font-size: 0.86rem; } .contact-link span { min-width: 0; overflow-wrap: anywhere; } }
+
+
+/* =====================================================================
+   v9: scrollbar thumb that opens into the icon pill, hollow brain, stacked sections
+   ===================================================================== */
+/* the rail IS the scrollbar: a slim light thumb at rest, a dark icon pill while scrolling / hovered / dragged */
+.rail { position: fixed; z-index: 90; top: 0; right: 9px; bottom: auto; left: auto; width: 10px; padding: 8px 0; gap: 2px; border-radius: 999px; background: #d6d6d6; border: 1px solid transparent; box-shadow: 0 0 14px rgba(255, 255, 255, 0.25); overflow: visible; backdrop-filter: none; will-change: transform; cursor: grab; touch-action: none; transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.rail::before { content: ""; position: absolute; inset: 0 -14px 0 -14px; }
+.rail.open { width: 46px; background: #050505; border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.95), 0 0 24px -6px rgba(255, 255, 255, 0.25); }
+.rail.drag { cursor: grabbing; }
+.rl { width: 34px; height: 34px; flex: none; opacity: 0; transform: none; transition: opacity 0.25s 0.05s, background 0.25s, color 0.25s; color: #9a9da6; }
+.rail.open .rl { opacity: 1; }
+.rail:not(.open) .rl { pointer-events: none; }
+.rl:hover { color: #fff; transform: none; background: rgba(255, 255, 255, 0.1) !important; }
+.rl.on { color: #050505; background: #fff !important; box-shadow: 0 0 18px rgba(255, 255, 255, 0.55) !important; }
+.rl.on:hover { background: #fff !important; }
+.rail-thumb { display: none; }
+@media (max-width: 960px) {
+  .rail { top: auto; bottom: 0.7rem; right: 50%; left: auto; width: auto; flex-direction: row; gap: 2px; padding: 6px; background: rgba(5, 5, 5, 0.92); border-color: rgba(255, 255, 255, 0.16); transform: translateX(50%) !important; overflow: visible; cursor: default; backdrop-filter: blur(12px); transition: none; }
+  .rail.open { width: auto; }
+  .rail::before { display: none; }
+  .rl { opacity: 1; width: 34px; height: 34px; }
+}
+
+/* hollow brain: it sits in the page like glass, never a solid block */
+.hero-stage { opacity: 0.95; }
+
+/* stacked sections: each one slides up and covers the one before it */
+#home-view > section { position: sticky; top: 0; background: #000; }
+#home-view > section.section-alt { background: #060607; }
+#home-view > .hero { background: transparent; }
+#home-view > .section { border-radius: 30px 30px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 -30px 70px rgba(0, 0, 0, 0.9); }
+.footer { position: relative; background: #000; }
+
+/* phones: the brain is a hollow background behind the heading, no hotspots */
+@media (max-width: 960px) {
+  .hero { display: block; padding-top: 5.2rem; padding-bottom: 5rem; min-height: 100svh; }
+  .hero-stage { position: absolute; top: 0; left: 0; right: 0; width: auto; height: 100svh; opacity: 0.38; pointer-events: none; z-index: 0; }
+  .hero-copy, .hero-meta { position: relative; z-index: 2; }
+  .hs-layer, .hs { display: none !important; }
+  .hs-hint { display: none; }
+  #home-view > .section { border-radius: 22px 22px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { #home-view > section { position: relative; top: auto !important; } }
+
+/* =====================================================================
+   v10: phones. A header with one tab per section; choosing a tab swaps the page to that section.
+   No scroll effects, no stacking, shorter copy, everything centred. The brain stays behind Home.
+   ===================================================================== */
+.mnav { display: none; }
+@media (max-width: 960px) {
+  .rail, .veil { display: none !important; }
+  .mnav { display: flex; position: fixed; z-index: 95; top: 0; left: 0; right: 0; height: 54px; align-items: center; gap: 0.5rem; padding: 0 0.6rem; background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+  body.in-post .mnav { display: none; }
+  .mnav-logo { display: none !important; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000; font: 700 0.78rem var(--sans); letter-spacing: 0; text-decoration: none; }
+  .mnav-tabs { display: flex; justify-content: space-between; gap: 0.15rem; flex: 1; padding: 0 0.1rem; }
+  .mnav-tabs::-webkit-scrollbar { display: none; }
+  .mt { flex: 1 1 0; min-width: 0; max-width: 42px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: #9a9da6; text-decoration: none; transition: background 0.2s, color 0.2s; }
+  .mt .rl-ico { display: inline-flex; }
+  .mt .rl-ico svg { width: 19px; height: 19px; }
+  .mt.on { background: #fff; color: #000; box-shadow: 0 0 16px rgba(255, 255, 255, 0.4); }
+  body { padding-bottom: 0; }
+  body.m-tabs { padding-top: 54px; }
+  body.m-tabs #home-view > section:not(.m-on) { display: none; }
+  body.m-tabs #home-view > section.m-on { min-height: calc(100svh - 54px); animation: m-in 0.35s ease both; }
+  @keyframes m-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* no stacking, no scroll effects */
+  #home-view > section { position: relative; top: auto !important; background: transparent; border-radius: 0; box-shadow: none; }
+  #home-view > .section { border-top: 0; padding-top: 2.2rem; padding-bottom: 3rem; }
+  .section::before { display: none; }
+  .hero-copy, .hero-meta, .hero-stage { transform: none !important; filter: none !important; }
+  .hero-copy { opacity: 1 !important; }
+  .reveal-on .rv { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+  .reveal-on .section h2.rv { letter-spacing: -0.02em !important; }
+
+  /* home: the heading and a short intro, the brain behind them */
+  .hero { padding: 0 1.2rem; min-height: calc(100svh - 54px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .hero-stage { top: 0; height: 100%; }
+  .hero-meta, .hero-index, .hero-tag, .hs-hint { display: none !important; }
+  .hero h1 { font-size: clamp(2.6rem, 13vw, 3.6rem); margin-bottom: 0.9rem; }
+  .hero-role { justify-content: center; margin-bottom: 1rem; }
+  .hero-lede { display: none; }
+  .hero-role { margin-bottom: 1.8rem; }
+  .hero-actions { justify-content: center; }
+  .hero-actions .btn-ghost { display: none; }
+
+  /* every other section: centred and short */
+  .section .wrap, .section .wrap * { text-align: center; }
+  .section .wrap { padding-left: 1.2rem; padding-right: 1.2rem; }
+  .kicker, .about-tag { margin-left: auto; margin-right: auto; }
+  .section h2 { font-size: clamp(1.9rem, 8.6vw, 2.5rem); margin-left: auto; margin-right: auto; max-width: 14ch; }
+  .lede { display: none; }
+  .chips, .tl2-chips, .filters, .tagrow, .contact-links, .pchips, .toolbar, .tagbar, .card-links, .pcard-actions { justify-content: center; }
+
+  /* shorter copy per section */
+  .about-grid { display: block; }
+  .about-card .prose p:nth-child(n+2), .about-card .chips { display: none; }
+  .about-card { padding: 1.4rem 1.2rem; }
+  .facts { margin-top: 1rem; padding: 1.2rem; }
+  .facts .goal { display: none; }
+  .facts dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.6rem; }
+  .facts dl > div:nth-child(n+5) { display: none; }
+  .facts dl > div { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+  .tl2::before, .tl2::after, .tl2-dot { display: none; }
+  .tl2-item, .tl2-item[data-side="l"], .tl2-item[data-side="r"] { width: auto; margin-left: 0; }
+  .tl2-card ul li:nth-child(n+2) { display: none; }
+  .tl2-metrics { justify-content: center; }
+  .tl2-card ul { padding-left: 0; list-style: none; }
+  .tl2-card li::before, .tl2-card li::marker { content: none; }
+  .tl2-top { align-items: center; }
+  .card-sum, .pcard p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pcard .pchips, .pcard-meta { display: none; }
+  .toolbar, .post-card .chips { display: none; }
+  .post-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #contact-root form, #contact-root .form-fallback, #contact-root .form-note, #contact-root form + p { display: none; }
+  .contact-link { justify-content: center; font-size: 0.78rem; gap: 0.5rem; padding-left: 0.7rem; padding-right: 0.7rem; }
+  .hero-stage { opacity: 0.3 !important; }
+}
+
+/* phone type scale: readable sizes, one rhythm */
+@media (max-width: 960px) {
+  body { font-size: 16px; line-height: 1.6; }
+  .kicker { font-size: 0.72rem; }
+  .section h2 { font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.1; margin-bottom: 1.4rem; }
+  .hero h1 { font-size: clamp(2.8rem, 14vw, 3.8rem); line-height: 1.02; }
+  .role-chip { font-size: 0.95rem; }
+  .btn { font-size: 0.95rem; }
+  .about-tag { font-size: 1.45rem; line-height: 1.25; }
+  .about-card .prose p, .facts dd, .facts dt + dd { font-size: 1rem; line-height: 1.65; }
+  .facts dt { font-size: 0.68rem; }
+  .tl2-card h3 { font-size: 1.25rem; line-height: 1.25; }
+  .tl2-org { font-size: 0.95rem; }
+  .tl2-sub, .tl2-card li { font-size: 0.95rem; line-height: 1.55; }
+  .tl2-badge { font-size: 0.74rem; }
+  .pcard h3 { font-size: 1.6rem; }
+  .card-sum, .pcard p { font-size: 0.97rem; line-height: 1.55; }
+  .post-card h3 { font-size: 1.35rem; line-height: 1.25; }
+  .post-card p { font-size: 0.97rem; }
+  .chips li, .chip, .pill { font-size: 0.82rem; }
+  .contact-link { font-size: 0.92rem; }
+}
+
+/* phones: the project cards stack too, each one sliding up over the one before it */
+@media (max-width: 960px) {
+  .pgrid { display: block; margin-top: 1.4rem; }
+  .pgrid > .pcard { position: sticky; top: 70px; margin: 0 0 1.6rem; background: #0e1013; box-shadow: 0 -18px 36px rgba(0, 0, 0, 0.85); }
+  .pgrid > .pcard:nth-child(2) { top: 82px; }
+  .pgrid > .pcard:nth-child(3) { top: 94px; }
+  .pgrid > .pcard:nth-child(4) { top: 106px; }
+  .pgrid > .pcard:nth-child(5) { top: 118px; }
+  .pgrid > .pcard:nth-child(6) { top: 130px; }
+  .pgrid > .pcard:nth-child(n+7) { top: 142px; }
+}
+@media (prefers-reduced-motion: reduce) { .pgrid > .pcard { position: relative; top: auto !important; } }

@@ -11,3 +11,6 @@ public/robots.txt
 
 .vercel
 .env*
+
+# screen recordings
+*.mp4

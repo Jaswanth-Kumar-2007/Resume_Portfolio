@@ -24,6 +24,8 @@ import { drawFallback } from "./brain/fallback";
 import { mountAmbient } from "./lib/ambient";
 import { playIntro } from "./lib/intro";
 import { mountRail } from "./lib/scrollbar";
+import { mountStack, sectionTop } from "./lib/stack";
+import { mountMobileTabs } from "./lib/mobile";
 import type { HotspotDef } from "./brain/brain";
 
 const profile = profileJson as unknown as Profile;
@@ -76,9 +78,9 @@ if (hasWebGL()) {
     void import("./brain/brain")
       .then(async (m) => {
         const lite = innerWidth < 720 || (navigator.hardwareConcurrency ?? 8) <= 2;
-        await m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots, overlay: $("#hs-layer") });
+        await m.mountBrain($<HTMLCanvasElement>("#brain-canvas"), stage, { reducedMotion: prefersReducedMotion(), lite, hotspots: innerWidth <= 960 ? [] : hotspots, overlay: $("#hs-layer") });
         stage.classList.add("ready");
-        hero.classList.add("has-hotspots");
+        if (innerWidth > 960) hero.classList.add("has-hotspots");
       })
       .catch(() => stage.classList.add("failed"));
   };
@@ -87,7 +89,9 @@ if (hasWebGL()) {
 
 /* ---------- custom scrollbar with a hover menu, the icon rail, and scroll effects ---------- */
 const rails = [...document.querySelectorAll<HTMLElement>(".rl")];
-const rail = mountRail($("#rail"), $("#rail-thumb"), rails);
+mountStack();
+const mobile = mountMobileTabs($("#mnav"));
+const rail = mountRail($("#rail"), rails);
 const secOf = (id: string) => (id === "github" ? "projects" : id);
 function setActive(id: string): void {
   const s = secOf(id);
@@ -141,23 +145,13 @@ if (!prefersReducedMotion() && "IntersectionObserver" in window) {
   items.forEach((el) => rio.observe(el));
 }
 
-/* ---------- section switching: a quick veil, then the section assembles ---------- */
-const veil = $("#veil");
+/* ---------- section switching: sections are stacked, so jump to where a section starts when nothing is stuck ---------- */
 function goTo(id: string): void {
   const el = document.getElementById(id);
   if (!el) return;
   history.pushState(null, "", `#${id}`);
-  if (prefersReducedMotion()) { el.scrollIntoView(); return; }
-  veil.classList.add("on");
-  window.setTimeout(() => {
-    const root = document.documentElement;
-    root.style.scrollBehavior = "auto";
-    el.scrollIntoView();
-    root.style.scrollBehavior = "";
-    const sec = el.closest("section") ?? el;
-    sec.classList.remove("entered"); void sec.offsetWidth; sec.classList.add("entered");
-    veil.classList.remove("on");
-  }, 240);
+  if (mobile.active()) { mobile.show(id); return; }
+  scrollTo({ top: Math.max(0, sectionTop(el) - (el.id === "github" ? 24 : 0)), behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }
 document.addEventListener("click", (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || homeView.hidden) return;
@@ -180,7 +174,7 @@ function route(): void {
   } else if (!postView.hidden) {
     postView.hidden = true; homeView.hidden = false; document.title = baseTitle; document.body.classList.remove("in-post");
     const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-    requestAnimationFrame(() => target?.scrollIntoView());
+    requestAnimationFrame(() => { if (mobile.active()) mobile.show(target?.id ?? "home"); else if (target) scrollTo(0, sectionTop(target)); });
   }
 }
 addEventListener("hashchange", route);
