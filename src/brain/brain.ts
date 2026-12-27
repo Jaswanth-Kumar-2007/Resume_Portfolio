@@ -1,7 +1,4 @@
-import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Line, LineBasicMaterial, LineSegments, PerspectiveCamera, Points,
-  PointsMaterial, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer,
-} from "three";
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from "three";
 import { Disposer } from "../lib/dom";
 
 export interface HotspotDef { id: string; label: string; href: string; target: [number, number, number] }
@@ -20,239 +17,219 @@ function mulberry(seed: number): () => number {
   };
 }
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** Smooth folding noise: its crests become gyri, its troughs sulci. */
-const fold = (x: number, y: number, z: number): number =>
-  0.65 * Math.sin(x * 5.3 + Math.sin(y * 3.9)) * Math.sin(y * 4.7 + Math.sin(z * 3.3)) * Math.sin(z * 5.1 + Math.sin(x * 3.1)) +
-  0.35 * Math.sin(x * 11 + y * 7 + Math.sin(z * 6)) * Math.sin(z * 9 - y * 5);
-
-/* ---------- brain model ----------
- * Coordinates: x = left/right, y = up, z = front (+) to back (−). Two cerebral hemispheres with a
- * longitudinal fissure, a temporal bulge, a lateral (Sylvian) groove, folded cortex, a cerebellum
- * with horizontal folia and a brainstem. White-matter arcs run beneath the surface. */
-export interface BrainData {
-  positions: Float32Array; count: number; total: number; edges: Uint32Array; arcStart: number; cortex: number;
+const hash3 = (x: number, y: number, z: number) => {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+/** Smooth 3D value noise in [0, 1]. */
+function vnoise(x: number, y: number, z: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const fx = x - xi, fy = y - yi, fz = z - zi;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(
+    l(l(hash3(xi, yi, zi), hash3(xi + 1, yi, zi), u), l(hash3(xi, yi + 1, zi), hash3(xi + 1, yi + 1, zi), u), v),
+    l(l(hash3(xi, yi, zi + 1), hash3(xi + 1, yi, zi + 1), u), l(hash3(xi, yi + 1, zi + 1), hash3(xi + 1, yi + 1, zi + 1), u), v),
+    w,
+  );
 }
 
-function cortexPoint(rnd: () => number, side: 1 | -1): Vector3 | null {
-  const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-  const dx = r * Math.cos(th), dy = u, dz = r * Math.sin(th);
-  const ridge = fold(dx * 1.3, dy * 1.3, dz * 1.1);
-  const onSurface = rnd() < 0.93;
-  if (onSurface && rnd() > 0.3 + 0.7 * (0.5 + 0.5 * ridge)) return null;      // dwell on gyral crests
-
-  let y = dy * 0.8, z = dz * 1.3;
-  if (y < 0) y *= 0.62;                                                       // flatter underside
-  const zf = z / 1.3;
-  const taper = zf < -0.4 ? 1 - 0.2 * ((-zf - 0.4) / 0.6) : 1;                // occipital taper
-  const tb = Math.exp(-(((y + 0.36) / 0.26) ** 2 + ((z - 0.1) / 0.55) ** 2)); // temporal lobe bulge
-  const sylv = Math.exp(-(((y - (-0.1 - z * 0.16)) / 0.075) ** 2)) * smooth(-0.7, -0.2, z) * smooth(1.0, 0.6, z); // lateral groove
-  const lateral = dx * side;
-  const k = (1 + 0.075 * ridge) * (1 - 0.11 * sylv * Math.max(0, lateral)) * (onSurface ? 1 : 0.5 + rnd() * 0.4);
-  y = (y - 0.14 * tb * (dy < 0 ? 1 : 0.3)) * k * taper;
-  z = z * k;
-  const xl = lateral > 0 ? lateral * 0.74 * (1 + 0.1 * tb) * k * taper : lateral * 0.74 * 0.28 * k;  // flat medial wall
-  const x = side * (0.31 + xl);
-  if (Math.abs(x) < 0.06) return null;
-  return new Vector3(x, y + 0.06, z);
+/** 1 on a gyral crest, 0 at the bottom of a sulcus. Sulci are the thin contour lines of a domain-warped noise field,
+ *  which winds like real cortical folding instead of forming regular bumps. */
+function gyrus(x: number, y: number, z: number): number {
+  const wx = vnoise(x * 1.5 + 11.3, y * 1.5 + 2.7, z * 1.5 + 5.1) - 0.5;
+  const wy = vnoise(x * 1.5 + 4.2, y * 1.5 + 9.9, z * 1.5 + 1.3) - 0.5;
+  const wz = vnoise(x * 1.5 + 7.7, y * 1.5 + 3.1, z * 1.5 + 8.4) - 0.5;
+  const qx = x + wx * 0.95, qy = y + wy * 0.95, qz = z + wz * 0.95;
+  const n = 0.62 * vnoise(qx * 3.1, qy * 3.1, qz * 3.1) + 0.38 * vnoise(qx * 6.4 + 3, qy * 6.4 + 3, qz * 6.4 + 3);
+  const d = Math.abs(n - 0.5);
+  return 1 - Math.exp(-((d / 0.07) ** 2));
 }
 
-export function buildBrain(count: number, seed = 11): BrainData {
-  const rnd = mulberry(seed);
-  const pts: Vector3[] = [];
-  const sideOf: number[] = [];
-  const nCortex = Math.floor(count * 0.82), nCereb = Math.floor(count * 0.11);
+/* ---------- procedural brain ----------
+ * Coordinates: x = left/right, y = up, z = front (+) to back (−). Two folded hemispheres built from UV spheres whose
+ * axis runs front-to-back (so the grid lines read as a quad mesh seen from the side), a cerebellum with folia and a
+ * brainstem. Everything is merged into one indexed geometry. */
+interface Raw { pos: number[]; uv: number[]; grid: number[]; fold: number[]; idx: number[] }
 
-  while (pts.length < nCortex) {
-    const side: 1 | -1 = pts.length % 2 === 0 ? 1 : -1;
-    const p = cortexPoint(rnd, side);
-    if (p) { pts.push(p); sideOf.push(side); }
-  }
-  for (let n = 0; n < nCereb; n++) {                                          // cerebellum with folia
-    const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-    const folia = 1 + 0.07 * Math.sin(u * 26);
-    const surf = rnd() < 0.9 ? 1 : 0.6 + rnd() * 0.3;
-    pts.push(new Vector3(r * Math.cos(th) * 0.58 * folia * surf, u * 0.27 * folia * surf - 0.62, r * Math.sin(th) * 0.42 * folia * surf - 0.98));
-    sideOf.push(0);
-  }
-  while (pts.length < count) {                                                // brainstem
-    const t = rnd(), a = rnd() * Math.PI * 2, rad = 0.095 - 0.025 * t;
-    pts.push(new Vector3(Math.cos(a) * rad, -0.42 - t * 0.85, -0.2 - t * 0.38 + Math.sin(a) * rad));
-    sideOf.push(0);
-  }
-
-  // surface neighbours through a spatial hash
-  const cell = 0.17, grid = new Map<string, number[]>();
-  const key = (x: number, y: number, z: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
-  pts.forEach((v, i) => { const k = key(v.x, v.y, v.z); const a = grid.get(k); if (a) a.push(i); else grid.set(k, [i]); });
-  const seen = new Set<number>();
-  const edges: number[] = [];
-  const maxLen2 = cell * cell;
-  pts.forEach((v, i) => {
-    const cx = Math.floor(v.x / cell), cy = Math.floor(v.y / cell), cz = Math.floor(v.z / cell);
-    const near: [number, number][] = [];
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++)
-      for (const j of grid.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) if (j !== i) near.push([v.distanceToSquared(pts[j] as Vector3), j]);
-    near.sort((a, b) => a[0] - b[0]);
-    for (const [d, j] of near.slice(0, 3)) {
-      if (d > maxLen2) break;
-      const a = Math.min(i, j), b = Math.max(i, j), id = a * count + b;
-      if (!seen.has(id)) { seen.add(id); edges.push(a, b); }
+function hemisphere(raw: Raw, side: 1 | -1, U: number, V: number): void {
+  const base = raw.pos.length / 3;
+  for (let j = 0; j <= V; j++) {
+    const th = (j / V) * Math.PI;
+    for (let i = 0; i <= U; i++) {
+      const ph = (i / U) * Math.PI * 2;
+      const dx = Math.sin(th) * Math.cos(ph), dy = Math.sin(th) * Math.sin(ph), dz = Math.cos(th);
+      const lateral = dx * side;                                                   // > 0: outer surface, < 0: medial wall
+      let y = dy * 0.8;
+      const z = dz * 1.34;
+      if (y < 0) y *= 0.64;                                                        // flatter underside
+      const zf = z / 1.34;
+      const taper = zf < -0.35 ? 1 - 0.22 * ((-zf - 0.35) / 0.65) : 1;             // narrowing occipital pole
+      const frontal = zf > 0.5 ? 1 - 0.1 * ((zf - 0.5) / 0.5) : 1;
+      const tb = Math.exp(-(((y + 0.36) / 0.27) ** 2 + ((z - 0.12) / 0.56) ** 2)); // temporal lobe bulge
+      const sylv = Math.exp(-(((y - (-0.1 - z * 0.16)) / 0.07) ** 2)) * smooth(-0.7, -0.2, z) * smooth(1.0, 0.6, z); // lateral fissure
+      const px = (lateral > 0 ? lateral * 0.72 * (1 + 0.1 * tb) : lateral * 0.72 * 0.26) * taper * frontal;
+      const g = gyrus(Math.abs(px) * 1.35 + 0.31, y * 1.3 + 0.4, z * 1.12 + (side > 0 ? 0 : 3.7));
+      const wide = lateral > 0 ? 1 : 0.35;                                         // keep the medial wall calm
+      const k = (1 - 0.085 * (1 - g) * wide + 0.02 * g * wide) * (1 - 0.12 * sylv * Math.max(0, lateral));
+      const yy = (y - 0.15 * tb * (dy < 0 ? 1 : 0.3)) * k * taper * frontal;
+      raw.pos.push(side * (0.31 + px * k) , yy + 0.06, z * k);
+      raw.uv.push(i, j);
+      raw.grid.push(lateral > -0.15 ? 1 : 0);
+      raw.fold.push(g);
     }
-  });
-
-  // white-matter arcs beneath the surface (extra vertices, not rendered as nodes)
-  const extra: Vector3[] = [];
-  const arcStart = edges.length / 2;
-  const SEG = 16;
-  const addArc = (a: Vector3, b: Vector3, pull: number) => {
-    const mid = a.clone().add(b).multiplyScalar(0.5);
-    const ctrl = mid.clone().multiply(new Vector3(0.35, pull, 0.55));
-    let prev = -1;
-    for (let s = 0; s <= SEG; s++) {
-      const t = s / SEG;
-      const q = a.clone().multiplyScalar((1 - t) ** 2).add(ctrl.clone().multiplyScalar(2 * (1 - t) * t)).add(b.clone().multiplyScalar(t * t));
-      extra.push(q);
-      const idx = count + extra.length - 1;
-      if (prev >= 0) edges.push(prev, idx);
-      prev = idx;
-    }
-  };
-  const nArcs = Math.floor(count * 0.03);
-  for (let n = 0; n < nArcs; n++) {
-    const i = Math.floor(rnd() * nCortex), a = pts[i] as Vector3;
-    let best = -1, bd = 0;
-    for (let t = 0; t < 30; t++) {
-      const j = Math.floor(rnd() * nCortex), dd = a.distanceToSquared(pts[j] as Vector3);
-      if (dd > bd && dd < 3.2 && (sideOf[j] === sideOf[i] || rnd() < 0.15)) { bd = dd; best = j; }
-    }
-    if (best >= 0 && bd > 0.5) addArc(a, pts[best] as Vector3, 0.6);
   }
-  for (let n = 0; n < 8; n++) {                                               // stem-to-cortex tracts
-    const j = Math.floor(rnd() * nCortex);
-    if ((pts[j] as Vector3).y > 0.3) addArc(new Vector3(0, -0.5, -0.25), pts[j] as Vector3, 0.5);
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
+    const a = base + j * (U + 1) + i, b = a + 1, c = a + (U + 1), d = c + 1;
+    if (side > 0) raw.idx.push(a, c, b, b, c, d); else raw.idx.push(a, b, c, b, d, c);
   }
+}
 
-  const total = count + extra.length;
-  const positions = new Float32Array(total * 3);
-  pts.forEach((v, i) => v.toArray(positions, i * 3));
-  extra.forEach((v, i) => v.toArray(positions, (count + i) * 3));
-  return { positions, count, total, edges: Uint32Array.from(edges), arcStart, cortex: nCortex };
+function cerebellum(raw: Raw, U: number, V: number): void {
+  const base = raw.pos.length / 3;
+  for (let j = 0; j <= V; j++) {
+    const th = (j / V) * Math.PI;
+    for (let i = 0; i <= U; i++) {
+      const ph = (i / U) * Math.PI * 2;
+      const dx = Math.sin(th) * Math.cos(ph), dy = Math.cos(th), dz = Math.sin(th) * Math.sin(ph);
+      const folia = 1 + 0.018 * Math.sin(dy * 30 + Math.sin(dx * 3) * 1.2);
+      raw.pos.push(dx * 0.6 * folia, dy * 0.28 * folia - 0.64, dz * 0.42 * folia - 1.0);
+      raw.uv.push(i, j); raw.grid.push(0); raw.fold.push(0.85 + 0.15 * Math.sin(dy * 30 + Math.sin(dx * 3) * 1.2));
+    }
+  }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
+    const a = base + j * (U + 1) + i, b = a + 1, c = a + (U + 1), d = c + 1;
+    raw.idx.push(a, b, c, b, d, c);
+  }
+}
+
+function stem(raw: Raw, U: number, V: number): void {
+  const base = raw.pos.length / 3;
+  for (let j = 0; j <= V; j++) {
+    const t = j / V, rad = 0.1 - 0.035 * t;
+    const cx = 0, cy = -0.44 - t * 0.6, cz = -0.22 - t * 0.28;
+    for (let i = 0; i <= U; i++) {
+      const a = (i / U) * Math.PI * 2;
+      raw.pos.push(cx + Math.cos(a) * rad * 1.05, cy, cz + Math.sin(a) * rad);
+      raw.uv.push(i, j); raw.grid.push(0); raw.fold.push(1);
+    }
+  }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) {
+    const a = base + j * (U + 1) + i, b = a + 1, c = a + (U + 1), d = c + 1;
+    raw.idx.push(a, c, b, b, c, d);
+  }
+}
+
+export interface BrainMesh { geometry: BufferGeometry; surface: Float32Array; surfaceCount: number }
+
+export function buildBrainMesh(lite: boolean): BrainMesh {
+  const raw: Raw = { pos: [], uv: [], grid: [], fold: [], idx: [] };
+  const U = lite ? 96 : 176, V = lite ? 64 : 116;
+  hemisphere(raw, 1, U, V);
+  const cortexVerts = raw.pos.length / 3;
+  hemisphere(raw, -1, U, V);
+  cerebellum(raw, lite ? 44 : 64, lite ? 30 : 44);
+  stem(raw, 28, 18);
+
+  const indexed = new BufferGeometry();
+  indexed.setAttribute("position", new BufferAttribute(Float32Array.from(raw.pos), 3));
+  indexed.setAttribute("aUv", new BufferAttribute(Float32Array.from(raw.uv), 2));
+  indexed.setAttribute("aGrid", new BufferAttribute(Float32Array.from(raw.grid), 1));
+  indexed.setAttribute("aFold", new BufferAttribute(Float32Array.from(raw.fold), 1));
+  indexed.setIndex(raw.idx);
+  indexed.computeVertexNormals();
+  {                                                                                // average normals of coincident vertices so UV seams and poles shade smoothly
+    const P = indexed.getAttribute("position") as BufferAttribute, N = indexed.getAttribute("normal") as BufferAttribute;
+    const acc = new Map<string, [number, number, number]>();
+    const key = (i: number) => `${Math.round(P.getX(i) * 2e4)},${Math.round(P.getY(i) * 2e4)},${Math.round(P.getZ(i) * 2e4)}`;
+    for (let i = 0; i < P.count; i++) { const k = key(i), a = acc.get(k) ?? [0, 0, 0]; a[0] += N.getX(i); a[1] += N.getY(i); a[2] += N.getZ(i); acc.set(k, a); }
+    for (let i = 0; i < P.count; i++) { const a = acc.get(key(i)) as [number, number, number], l = Math.hypot(a[0], a[1], a[2]) || 1; N.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
+  }
+  const geometry = indexed.toNonIndexed();                                         // each face becomes its own shard when it scatters
+  indexed.dispose();
+
+  const tris = geometry.getAttribute("position").count / 3;
+  const pos = geometry.getAttribute("position") as BufferAttribute;
+  const center = new Float32Array(tris * 9), dir = new Float32Array(tris * 9), spin = new Float32Array(tris * 3);
+  const rnd = mulberry(5);
+  for (let t = 0; t < tris; t++) {
+    let cx = 0, cy = 0, cz = 0;
+    for (let k = 0; k < 3; k++) { cx += pos.getX(t * 3 + k); cy += pos.getY(t * 3 + k); cz += pos.getZ(t * 3 + k); }
+    cx /= 3; cy /= 3; cz /= 3;
+    const l = Math.hypot(cx, cy, cz) || 1;
+    const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u), m = 0.55 + rnd() * 0.95;
+    const dx = (r * Math.cos(th) + (cx / l) * 0.8) * m, dy = (u + (cy / l) * 0.8) * m, dz = (r * Math.sin(th) + (cz / l) * 0.8) * m;
+    const sp = rnd() * 6.28;
+    for (let k = 0; k < 3; k++) {
+      const o = t * 9 + k * 3;
+      center[o] = cx; center[o + 1] = cy; center[o + 2] = cz;
+      dir[o] = dx; dir[o + 1] = dy; dir[o + 2] = dz;
+      spin[t * 3 + k] = sp;
+    }
+  }
+  geometry.setAttribute("aCenter", new BufferAttribute(center, 3));
+  geometry.setAttribute("aDir", new BufferAttribute(dir, 3));
+  geometry.setAttribute("aSpin", new BufferAttribute(spin, 1));
+
+  // right-hemisphere surface points (for hotspot anchors) in indexed order
+  const surface = Float32Array.from(raw.pos.slice(0, cortexVerts * 3));
+  return { geometry, surface, surfaceCount: cortexVerts };
 }
 
 /* ---------- shaders ----------
- * Every layer shares one displacement field. `uIntro` (1 → 0) assembles the brain from scattered particles when the
- * page opens. `uHover` (0 → 1) scatters the particles near the cursor and they merge back when it leaves. Hotspot
- * nodes are pinned so their links stay reachable while the rest of the cortex disperses. */
-const SCATTER = /* glsl */ `
-  attribute vec3 aDir;
-  uniform float uIntro, uHover, uAspect, uRadius; uniform vec2 uMouse;
-  vec3 scatter(vec3 p, float pin) {
-    vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-    vec2 ndc = c.xy / c.w; ndc.x *= uAspect;
+ * `uIntro` (1 → 0) assembles the brain from scattered facets when the page opens. `uHover` (0 → 1) blows the facets near
+ * the cursor apart and they merge back when it leaves. */
+const VERT = /* glsl */ `
+  attribute vec2 aUv; attribute float aGrid; attribute float aFold; attribute vec3 aCenter; attribute vec3 aDir; attribute float aSpin;
+  uniform float uIntro, uHover, uAspect, uRadius; uniform vec2 uMouse; uniform vec2 uGrid;
+  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade;
+  mat3 rotAxis(vec3 a, float t) {
+    float s = sin(t), c = cos(t), o = 1.0 - c;
+    return mat3(o*a.x*a.x + c, o*a.x*a.y + s*a.z, o*a.z*a.x - s*a.y,
+                o*a.x*a.y - s*a.z, o*a.y*a.y + c, o*a.y*a.z + s*a.x,
+                o*a.z*a.x + s*a.y, o*a.y*a.z - s*a.x, o*a.z*a.z + c);
+  }
+  void main() {
+    vec4 cc = projectionMatrix * modelViewMatrix * vec4(aCenter, 1.0);
+    vec2 ndc = cc.xy / cc.w; ndc.x *= uAspect;
     float near = smoothstep(uRadius, 0.0, distance(ndc, uMouse));
-    float amt = (near * 1.5 + 0.05) * uHover * (1.0 - pin) + uIntro * 2.4;
-    return p + aDir * amt;
-  }`;
-const NODE_VERT = /* glsl */ `
-  attribute float aSeed; attribute float aAccent; attribute float aScale;
-  uniform float uTime, uReveal, uPx, uNear, uRange;
-  varying float vAlpha; varying float vAccent;
-  ${SCATTER}
-  void main() {
-    float pin = step(1.5, aScale);
-    vec3 p = scatter(position, pin);
+    float amt = near * 1.45 * uHover + 0.02 * uHover + uIntro * 2.6;
+    vec3 local = position - aCenter;
+    float ang = amt * (1.2 + aSpin * 0.35);
+    vec3 p = aCenter + rotAxis(normalize(aDir + 0.001), ang) * local * (1.0 - min(0.5, amt * 0.22)) + aDir * amt;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vec3 n = normalize(normalMatrix * normalize(position));
-    float rim = pow(1.0 - abs(n.z), 1.4);
-    float depth = clamp(1.0 - (-mv.z - uNear) / uRange, 0.12, 1.0);
-    float tw = 0.65 + 0.35 * sin(uTime * 1.4 + aSeed * 40.0);
-    gl_PointSize = (0.8 + aAccent * 0.9 + 0.45 * tw + rim * 0.55) * aScale * 0.0098 * uPx / -mv.z;
-    vAlpha = uReveal * depth * (0.62 + 0.6 * tw + 1.1 * rim) * step(0.01, aScale);
-    vAccent = aAccent;
+    vN = normalize(normalMatrix * normal);
+    vV = -mv.xyz;
+    vUv = aUv; vGrid = aGrid; vFold = aFold; vFade = clamp(amt * 0.6, 0.0, 0.85);
     gl_Position = projectionMatrix * mv;
   }`;
-const NODE_FRAG = /* glsl */ `
-  precision mediump float;
-  uniform vec3 uSilver, uBlue; varying float vAlpha; varying float vAccent;
+const FRAG = /* glsl */ `
+  precision highp float;
+  uniform vec3 uBase, uRim, uLine; uniform float uReveal; uniform vec2 uGrid;
+  varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vGrid; varying float vFold; varying float vFade;
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    if (d > 0.5) discard;
-    float core = smoothstep(0.5, 0.0, d);
-    gl_FragColor = vec4(mix(uSilver, uBlue, vAccent), (core * core * 0.7 + core * 0.3) * vAlpha);
-  }`;
-const LINE_VERT = /* glsl */ `
-  uniform float uReveal, uNear, uRange, uOpacity; varying float vA;
-  ${SCATTER}
-  void main() {
-    vec3 p = scatter(position, 0.0);
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    vec3 n = normalize(normalMatrix * normalize(position));
-    float rim = pow(1.0 - abs(n.z), 1.3);
-    float depth = clamp(1.0 - (-mv.z - uNear) / uRange, 0.06, 1.0);
-    vA = uOpacity * uReveal * depth * (0.35 + 1.0 * rim) * (1.0 - 0.6 * uHover);
-    gl_Position = projectionMatrix * mv;
-  }`;
-const LINE_FRAG = /* glsl */ `
-  precision mediump float; uniform vec3 uColor; varying float vA;
-  void main() { gl_FragColor = vec4(uColor, vA); }`;
-const PULSE_VERT = /* glsl */ `
-  attribute float aSize; uniform float uPx, uReveal, uNear, uRange; varying float vA;
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    float depth = clamp(1.0 - (-mv.z - uNear) / uRange, 0.15, 1.0);
-    gl_PointSize = aSize * 0.0024 * uPx / -mv.z;
-    vA = uReveal * depth;
-    gl_Position = projectionMatrix * mv;
-  }`;
-const PULSE_FRAG = /* glsl */ `
-  precision mediump float; uniform vec3 uColor; varying float vA;
-  void main() {
-    float d = length(gl_PointCoord - 0.5);
-    if (d > 0.5) discard;
-    gl_FragColor = vec4(uColor, smoothstep(0.5, 0.0, d) * vA);
+    vec3 n = normalize(vN), v = normalize(vV);
+    vec3 key = normalize(vec3(-0.5, 0.65, 0.75)), fill = normalize(vec3(0.7, -0.1, 0.5)), back = normalize(vec3(0.2, 0.5, -0.9));
+    float dif = max(dot(n, key), 0.0) * 0.82 + max(dot(n, fill), 0.0) * 0.22;
+    float wrap = 0.5 + 0.5 * dot(n, key);
+    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+    float ao = mix(0.5, 1.0, smoothstep(0.05, 0.9, vFold));
+    vec3 col = uBase * (0.16 + 0.75 * dif + 0.2 * wrap) * ao;
+    col += uRim * rim * (0.55 + 0.6 * max(dot(n, back), 0.0));
+    // quad-mesh lines drawn on the mesh edges
+    vec2 g = abs(fract(vUv - 0.5) - 0.5) / max(fwidth(vUv), vec2(1e-4));
+    float line = 1.0 - min(min(g.x, g.y), 1.0);
+    col = mix(col, uLine * ao, line * 0.62 * vGrid);
+    float a = uReveal * (1.0 - vFade * 0.55);
+    gl_FragColor = vec4(col, a);
   }`;
 
-const GLOW = new Color("#E4F0FF");        // blue-tinted white, like the reference
-const BLUE = new Color("#4F8DFF");
-const LINEC = new Color("#8DBBFF");
+const BASE = new Color("#c6c8ca");
+const RIM = new Color("#7fb6ff");
+const LINEC = new Color("#202326");
 const BASE_YAW = -Math.PI / 2 + 0.28;     // lateral view: the front of the brain points toward the text
 const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-
-/** Floating plexus (dots, thin lines, a few triangles) behind the brain, like the reference image. */
-function buildPlexus(lite: boolean): { group: Group; dispose: () => void } {
-  const rnd = mulberry(77);
-  const group = new Group();
-  const N = lite ? 26 : 48;
-  const pts: Vector3[] = [];
-  for (let i = 0; i < N; i++) {
-    const side = rnd() < 0.5 ? -1 : 1;
-    pts.push(new Vector3(side * (1.9 + rnd() * 3.4), (rnd() - 0.5) * 4.2, -1.6 + rnd() * 3.2));
-    if (rnd() < 0.3) pts[pts.length - 1]!.x *= 0.5;
-  }
-  const dotGeo = new BufferGeometry().setFromPoints(pts);
-  const dots = new Points(dotGeo, new PointsMaterial({ color: GLOW, size: 0.045, transparent: true, opacity: 0.8, depthWrite: false, blending: AdditiveBlending }));
-  const seg: Vector3[] = [];
-  for (let i = 0; i < N; i++) {
-    let best = -1, bd = 1e9;
-    for (let j = 0; j < N; j++) if (j !== i) { const dd = (pts[i] as Vector3).distanceToSquared(pts[j] as Vector3); if (dd < bd) { bd = dd; best = j; } }
-    if (best >= 0 && bd < 4.5 && rnd() < 0.55) seg.push(pts[i] as Vector3, pts[best] as Vector3);
-  }
-  const lineGeo = new BufferGeometry().setFromPoints(seg);
-  const lines = new LineSegments(lineGeo, new LineBasicMaterial({ color: LINEC, transparent: true, opacity: 0.22, depthWrite: false, blending: AdditiveBlending }));
-  group.add(dots, lines);
-  const tris: Line[] = [];
-  const triMat = new LineBasicMaterial({ color: GLOW, transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending });
-  const triGeo = new BufferGeometry().setFromPoints([new Vector3(0, 0.18, 0), new Vector3(-0.16, -0.12, 0), new Vector3(0.16, -0.12, 0), new Vector3(0, 0.18, 0)]);
-  for (let i = 0; i < (lite ? 2 : 4); i++) {
-    const t = new Line(triGeo, triMat);
-    t.position.set((i % 2 ? 1 : -1) * (2.4 + rnd() * 2), (rnd() - 0.5) * 3, -0.5 + rnd());
-    t.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
-    t.userData.spin = (rnd() - 0.5) * 0.8;
-    tris.push(t); group.add(t);
-  }
-  group.userData.tris = tris;
-  return { group, dispose: () => { dotGeo.dispose(); lineGeo.dispose(); triGeo.dispose(); (dots.material as PointsMaterial).dispose(); (lines.material as LineBasicMaterial).dispose(); triMat.dispose(); } };
-}
 
 export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: BrainOptions): BrainHandle {
   const d = new Disposer();
@@ -262,104 +239,35 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
   renderer.setClearColor(0x000000, 0);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(36, 1, 0.1, 50);
-  const camHome = new Vector3(0, 0.1, 6.2);
+  const camera = new PerspectiveCamera(34, 1, 0.1, 50);
+  const camHome = new Vector3(0, 0.05, 7.2);
   camera.position.copy(camHome).multiplyScalar(1.5);
 
-  const data = buildBrain(opts.lite ? 2400 : 6500);
+  const mesh = buildBrainMesh(opts.lite);
   const group = new Group();
   scene.add(group);
-  const plexus = buildPlexus(opts.lite);
-  scene.add(plexus.group);
 
-  /* per-vertex scatter direction: random, biased outward */
-  const rnd = mulberry(5);
-  const dirs = new Float32Array(data.total * 3);
-  for (let i = 0; i < data.total; i++) {
-    const x = data.positions[i * 3] as number, y = data.positions[i * 3 + 1] as number, z = data.positions[i * 3 + 2] as number;
-    const l = Math.hypot(x, y, z) || 1;
-    const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u), m = 0.55 + rnd() * 0.9;
-    dirs[i * 3] = (r * Math.cos(th) + (x / l) * 0.7) * m; dirs[i * 3 + 1] = (u + (y / l) * 0.7) * m; dirs[i * 3 + 2] = (r * Math.sin(th) + (z / l) * 0.7) * m;
-  }
+  const shared = { uIntro: { value: 1 }, uHover: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.6 }, uMouse: { value: new Vector2(9, 9) } };
+  const material = new ShaderMaterial({
+    vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: true,
+    uniforms: { ...shared, uReveal: { value: 0 }, uBase: { value: BASE }, uRim: { value: RIM }, uLine: { value: LINEC }, uGrid: { value: new Vector2(1, 1) } },
+  });
+  const brain = new Mesh(mesh.geometry, material);
+  brain.frustumCulled = false;
+  group.add(brain);
 
-  /* hotspots: pick the real cortex node closest to each target and light it up */
-  const seeds = new Float32Array(data.total), accent = new Float32Array(data.total), scale = new Float32Array(data.total);
-  for (let i = 0; i < data.total; i++) {
-    const isNode = i < data.count;
-    seeds[i] = rnd(); scale[i] = isNode ? 1 : 0; accent[i] = isNode && rnd() < 0.025 ? 1 : 0;
-  }
+  /* hotspots: the surface vertex nearest each target on the visible (right) hemisphere */
   const anchors = opts.hotspots.map((h) => {
     let best = 0, bd = Infinity;
     const [tx, ty, tz] = h.target;
-    for (let i = 0; i < data.count; i++) {
-      const x = data.positions[i * 3] as number, y = data.positions[i * 3 + 1] as number, z = data.positions[i * 3 + 2] as number;
-      if (tx > 0.2 && x < 0.2) continue;
+    for (let i = 0; i < mesh.surfaceCount; i++) {
+      const x = mesh.surface[i * 3] as number, y = mesh.surface[i * 3 + 1] as number, z = mesh.surface[i * 3 + 2] as number;
       const dd = (x - tx) ** 2 + (y - ty) ** 2 + (z - tz) ** 2;
       if (dd < bd) { bd = dd; best = i; }
     }
-    accent[best] = 1; scale[best] = 3.4;
     return best;
   });
 
-  const shared = {
-    uIntro: { value: 1 }, uHover: { value: 0 }, uAspect: { value: 1 }, uRadius: { value: 0.62 }, uMouse: { value: new Vector2(9, 9) },
-  };
-  const nodeGeo = new BufferGeometry();
-  nodeGeo.setAttribute("position", new BufferAttribute(data.positions, 3));
-  nodeGeo.setAttribute("aDir", new BufferAttribute(dirs, 3));
-  nodeGeo.setAttribute("aSeed", new BufferAttribute(seeds, 1));
-  nodeGeo.setAttribute("aAccent", new BufferAttribute(accent, 1));
-  const scaleAttr = new BufferAttribute(scale, 1);
-  nodeGeo.setAttribute("aScale", scaleAttr);
-  const px = { value: 100 }, near = { value: 4.6 }, range = { value: 3.2 };
-  const nodeMat = new ShaderMaterial({
-    vertexShader: NODE_VERT, fragmentShader: NODE_FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending,
-    uniforms: { ...shared, uTime: { value: 0 }, uReveal: { value: 0 }, uPx: px, uNear: near, uRange: range, uSilver: { value: GLOW }, uBlue: { value: BLUE } },
-  });
-  group.add(new Points(nodeGeo, nodeMat));
-
-  const lineGeo = new BufferGeometry();
-  lineGeo.setAttribute("position", new BufferAttribute(data.positions, 3));
-  lineGeo.setAttribute("aDir", new BufferAttribute(dirs, 3));
-  lineGeo.setIndex(new BufferAttribute(data.edges, 1));
-  const lineMat = new ShaderMaterial({
-    vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending,
-    uniforms: { ...shared, uReveal: { value: 0 }, uNear: near, uRange: range, uOpacity: { value: 0.085 }, uColor: { value: LINEC } },
-  });
-  group.add(new LineSegments(lineGeo, lineMat));
-
-  /* pulses travel along real connections, favouring the white-matter arcs */
-  const edgeCount = data.edges.length / 2;
-  const PULSES = opts.lite ? 40 : 120;
-  const pulseEdge = new Uint32Array(PULSES), pulseT = new Float32Array(PULSES), pulseV = new Float32Array(PULSES);
-  const pulsePos = new Float32Array(PULSES * 3), pulseSize = new Float32Array(PULSES);
-  const prnd = mulberry(23);
-  const respawn = (k: number) => {
-    pulseEdge[k] = prnd() < 0.5 && edgeCount > data.arcStart ? data.arcStart + Math.floor(prnd() * (edgeCount - data.arcStart)) : Math.floor(prnd() * edgeCount);
-    pulseT[k] = 0; pulseV[k] = 0.4 + prnd() * 0.8; pulseSize[k] = 5 + prnd() * 4;
-  };
-  for (let k = 0; k < PULSES; k++) { respawn(k); pulseT[k] = prnd(); }
-  const pulseGeo = new BufferGeometry();
-  pulseGeo.setAttribute("position", new BufferAttribute(pulsePos, 3));
-  pulseGeo.setAttribute("aSize", new BufferAttribute(pulseSize, 1));
-  const pulseMat = new ShaderMaterial({
-    vertexShader: PULSE_VERT, fragmentShader: PULSE_FRAG, transparent: true, depthWrite: false, blending: AdditiveBlending,
-    uniforms: { uPx: px, uReveal: { value: 0 }, uNear: near, uRange: range, uColor: { value: BLUE } },
-  });
-  group.add(new Points(pulseGeo, pulseMat));
-  const updatePulses = (dt: number) => {
-    for (let k = 0; k < PULSES; k++) {
-      pulseT[k] = (pulseT[k] as number) + dt * (pulseV[k] as number);
-      if ((pulseT[k] as number) >= 1) respawn(k);
-      const e = pulseEdge[k] as number, a = (data.edges[e * 2] as number) * 3, b = (data.edges[e * 2 + 1] as number) * 3, t = pulseT[k] as number;
-      for (let c = 0; c < 3; c++) pulsePos[k * 3 + c] = (data.positions[a + c] as number) * (1 - t) + (data.positions[b + c] as number) * t;
-    }
-    (pulseGeo.getAttribute("position") as BufferAttribute).needsUpdate = true;
-    (pulseGeo.getAttribute("aSize") as BufferAttribute).needsUpdate = true;
-  };
-  updatePulses(0);
-
-  /* ---------- hotspot DOM: real links positioned over their anchor nodes ---------- */
   const spots = opts.hotspots.map((h) => {
     const a = document.createElement("a");
     a.className = "hs"; a.href = h.href; a.dataset.id = h.id; a.setAttribute("aria-label", `${h.label} — go to section`);
@@ -381,9 +289,9 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
     group.updateMatrixWorld();
     spots.forEach((s, i) => {
       const k = (anchors[i] as number) * 3;
-      world.set(data.positions[k] as number, data.positions[k + 1] as number, data.positions[k + 2] as number);
+      world.set(mesh.surface[k] as number, mesh.surface[k + 1] as number, mesh.surface[k + 2] as number);
       world.applyMatrix4(group.matrixWorld);
-      s.facing = world.z > -0.5;                       // camera looks down −z: the near side of the brain has larger z
+      s.facing = world.z > -0.3;                       // the near side of the brain has the larger z
       world.project(camera);
       s.x = (world.x * 0.5 + 0.5) * W; s.y = (-world.y * 0.5 + 0.5) * H;
       s.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
@@ -399,30 +307,22 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
   function draw(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const el = (now - t0) / 1000;
-    const reveal = opts.reducedMotion ? 1 : easeOut(el / 2.2);
+    const reveal = opts.reducedMotion ? 1 : easeOut(el / 1.6);
     const intro = opts.reducedMotion ? 0 : 1 - easeOut(el / 3.4);
     shared.uIntro.value = intro;
-    nodeMat.uniforms.uReveal!.value = reveal; lineMat.uniforms.uReveal!.value = reveal;
+    material.uniforms.uReveal!.value = reveal;
     // scatter eases in quickly and merges back more slowly
     const k = 1 - Math.exp(-dt * (hoverTarget > shared.uHover.value ? 7 : 3.2));
     shared.uHover.value += (hoverTarget - shared.uHover.value) * k;
     const mk = 1 - Math.exp(-dt * 16);
     shared.uMouse.value.x += (pointer.x - shared.uMouse.value.x) * (shared.uMouse.value.x > 5 ? 1 : mk);
     shared.uMouse.value.y += (pointer.y - shared.uMouse.value.y) * (shared.uMouse.value.y > 5 ? 1 : mk);
-    pulseMat.uniforms.uReveal!.value = reveal * Math.max(0, 1 - shared.uHover.value * 1.6) * (1 - intro);
-    nodeMat.uniforms.uTime!.value = el;
     cur.x += (target.x - cur.x) * 0.045; cur.y += (target.y - cur.y) * 0.045;
     const sway = opts.reducedMotion ? 0 : Math.sin(el * 0.22) * 0.1;
     group.rotation.y = BASE_YAW + sway + cur.x * 0.2;
     group.rotation.x = 0.04 + cur.y * 0.08;
     camera.position.lerpVectors(camHome.clone().multiplyScalar(1.5), camHome, reveal);
     camera.lookAt(0, -0.05, 0);
-    if (!opts.reducedMotion) {
-      updatePulses(dt);
-      plexus.group.rotation.y = Math.sin(el * 0.05) * 0.12 + cur.x * 0.05;
-      plexus.group.position.y = Math.sin(el * 0.3) * 0.06;
-      for (const t of plexus.group.userData.tris as Line[]) { t.rotation.y += dt * (t.userData.spin as number); t.rotation.x += dt * 0.15; }
-    }
     renderer.render(scene, camera);
     placeSpots(reveal);
   }
@@ -430,10 +330,9 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
   const syncHover = () => { hoverTarget = pointer.inside ? (hover >= 0 ? 0.22 : 1) : 0; if (opts.reducedMotion) hoverTarget = 0; };
   const setHover = (i: number) => {
     if (i === hover) return;
-    if (hover >= 0) { scale[anchors[hover] as number] = 3.4; spots[hover]?.el.classList.remove("hover"); }
+    if (hover >= 0) spots[hover]?.el.classList.remove("hover");
     hover = i;
-    if (i >= 0) { scale[anchors[i] as number] = 6.5; spots[i]?.el.classList.add("hover"); }
-    scaleAttr.needsUpdate = true;
+    if (i >= 0) spots[i]?.el.classList.add("hover");
     host.style.cursor = i >= 0 ? "pointer" : "";
     syncHover();
     if (!running) draw(performance.now() + 5000);
@@ -460,10 +359,8 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     shared.uAspect.value = W / H;
-    camHome.z = W / H < 1 ? 6.3 / Math.min(1, (W / H) * 1.12) : 6.2;
+    camHome.z = W / H < 1 ? 7.3 / Math.min(1, (W / H) * 1.12) : 7.2;
     camera.updateProjectionMatrix();
-    px.value = (dpr * H) / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    near.value = camHome.z - 1.5; range.value = 3.3;
     if (!running) draw(performance.now() + 5000);
   };
 
@@ -513,7 +410,7 @@ export function mountBrain(canvas: HTMLCanvasElement, host: HTMLElement, opts: B
   return {
     destroy() {
       running = false; cancelAnimationFrame(raf); d.dispose();
-      nodeGeo.dispose(); lineGeo.dispose(); pulseGeo.dispose(); nodeMat.dispose(); lineMat.dispose(); pulseMat.dispose(); plexus.dispose();
+      mesh.geometry.dispose(); material.dispose();
       renderer.dispose(); renderer.forceContextLoss();
     },
   };

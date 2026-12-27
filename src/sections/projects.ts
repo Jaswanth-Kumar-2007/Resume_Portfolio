@@ -62,41 +62,92 @@ export function openCaseStudy(p: Project): void {
 
 /* ---------- cards ---------- */
 const ARROW = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const REPO = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></svg>';
 const icon = (svg: string): HTMLElement => { const s = h("span", { class: "ico", "aria-hidden": "true" }); s.innerHTML = svg; return s; };   // static markup, no user data
+
+const chipsOf = (p: Project): string[] => [...(p.tags ?? []), ...(p.skills ?? [])].filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+const monogram = (t: string) => t.split(/[\s_-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+
+function actions(p: Project, extra?: HTMLElement | null): HTMLElement {
+  const ext = (href: string, label: string) => { const a = h("a", { class: "plink", href, target: "_blank", rel: "noopener noreferrer" }, label); a.append(icon(ARROW)); return a; };
+  return h("div", { class: "pcard-actions" }, extra ?? null,
+    p.links?.live ? ext(p.links.live, "Live") : null,
+    p.links?.github ? ext(p.links.github, "GitHub") : null,
+    p.links?.docs ? ext(p.links.docs, "Docs") : null);
+}
+function caseBtn(p: Project): HTMLElement | null {
+  if (!p.case_study) return null;
+  const b = h("button", { class: "btn btn-sm btn-primary", type: "button" }, "Case study");
+  b.addEventListener("click", () => openCaseStudy(p));
+  return b;
+}
+/** Generative cover: no screenshots exist for these repositories, so each gets a gradient and its monogram. */
+function art(i: number, p: Project): HTMLElement {
+  return h("div", { class: "part", style: `--h:${(188 + i * 47) % 360}`, "aria-hidden": "true" }, h("span", { class: "pmono" }, monogram(p.title)));
+}
 
 function card(p: Project, i: number): HTMLElement {
   const li = h("li", { class: "pcard", style: `--i:${i}` });
-  const open = p.case_study ? h("button", { class: "btn btn-sm btn-primary", type: "button" }, "Case study") : null;
-  open?.addEventListener("click", () => openCaseStudy(p));
-  const ext = (href: string, label: string) => { const a = h("a", { class: "plink", href, target: "_blank", rel: "noopener noreferrer" }, label); a.append(icon(ARROW)); return a; };
   li.append(
+    art(i, p),
     h("div", { class: "pcard-top" },
-      h("span", { class: "pcard-repo" }, icon(REPO), h("span", {}, String(i + 1).padStart(2, "0"))),
+      h("ul", { class: "pchips" }, ...chipsOf(p).map((c) => h("li", {}, c))),
       h("span", { class: `status status-${p.status}` }, STATUS_LABEL[p.status] ?? p.status)),
     h("h3", {}, p.title),
     h("p", { class: "card-sum" }, p.summary),
-    h("p", { class: "pcard-meta" },
-      p.updated ? h("span", {}, `Last push ${fmt(p.updated)}`) : null,
-      p.stars ? h("span", {}, `★ ${p.stars}`) : null,
-      p.forks ? h("span", {}, `⑂ ${p.forks}`) : null),
-    h("div", { class: "pcard-actions" }, open,
-      p.links?.live ? ext(p.links.live, "Live") : null,
-      p.links?.github ? ext(p.links.github, "GitHub") : null,
-      p.links?.docs ? ext(p.links.docs, "Docs") : null),
+    ...(p.updated ? [h("p", { class: "pcard-meta" }, h("span", {}, `Last push ${fmt(p.updated)}`), p.stars ? h("span", {}, `★ ${p.stars}`) : null)] : []),
+    actions(p, caseBtn(p)),
   );
-  li.addEventListener("pointermove", (e) => {                       // spotlight follows the cursor
+  li.addEventListener("pointermove", (e) => {
     const r = li.getBoundingClientRect();
     li.style.setProperty("--mx", `${e.clientX - r.left}px`); li.style.setProperty("--my", `${e.clientY - r.top}px`);
   });
   return li;
 }
 
+/** Desktop showcase: a numbered list on the left, one large card on the right with the neighbouring cards peeking behind it. */
+function showcase(list: Project[]): HTMLElement {
+  let cur = 0;
+  const n = list.length;
+  const items = list.map((p, i) => {
+    const b = h("button", { class: "pl-item", type: "button", "aria-controls": "pstage" }, h("span", { class: "pl-n" }, String(i + 1).padStart(2, "0")), h("span", { class: "pl-t" }, p.title));
+    b.addEventListener("click", () => go(i)); b.addEventListener("pointerenter", () => { if (matchMedia("(hover: hover)").matches) go(i); });
+    return b;
+  });
+  const dots = list.map((p, i) => { const d = h("button", { class: "pdot", type: "button", "aria-label": `Show ${p.title}` }); d.addEventListener("click", () => go(i)); return d; });
+  const slides = list.map((p, i) => {
+    const s = h("article", { class: "pslide", "data-i": String(i) },
+      art(i, p),
+      h("div", { class: "pslide-top" }, h("ul", { class: "pchips" }, ...chipsOf(p).map((c) => h("li", {}, c))), h("span", { class: `status status-${p.status}` }, STATUS_LABEL[p.status] ?? p.status)),
+      h("div", { class: "pslide-bot" }, h("h3", {}, p.title), h("p", { class: "card-sum" }, p.summary), actions(p, caseBtn(p))));
+    s.addEventListener("click", (e) => { if (s.dataset.pos !== "0" && !(e.target as HTMLElement).closest("a,button")) go(i); });
+    return s;
+  });
+  const stage = h("div", { class: "pstage", id: "pstage", tabindex: 0, "aria-roledescription": "carousel", "aria-label": "Projects. Use the up and down arrow keys to change project." }, ...slides);
+  function go(i: number): void {
+    cur = (i + n) % n;
+    slides.forEach((s, k) => {
+      let d = k - cur; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+      s.dataset.pos = String(clamp(d, -2, 2));
+      s.setAttribute("aria-hidden", String(d !== 0)); s.toggleAttribute("inert", d !== 0);
+    });
+    items.forEach((b, k) => b.setAttribute("aria-current", String(k === cur)));
+    dots.forEach((b, k) => b.setAttribute("aria-current", String(k === cur)));
+  }
+  stage.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); }
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); }
+  });
+  go(0);
+  return h("div", { class: "pshow" }, h("div", { class: "pl" }, ...items), stage, h("div", { class: "pdots", role: "group", "aria-label": "Project index" }, ...dots));
+}
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
 export function renderProjects(data: ProjectsData): void {
   const root = $("#projects-root");
   const shown = data.projects.filter((x) => !x.hidden);
   if (shown.length === 0) { root.replaceChildren(h("p", { class: "empty" }, "No projects are published yet.")); return; }
   root.replaceChildren(
+    showcase(shown),
     h("ul", { class: "pgrid" }, ...shown.map(card)),
     ...(data.generatedAt ? [h("p", { class: "muted fine" }, `Live repository status refreshed ${new Date(data.generatedAt).toLocaleDateString("en", { dateStyle: "medium" })} by the Update Portfolio workflow (last push, stars and archived state).`)] : []),
   );
