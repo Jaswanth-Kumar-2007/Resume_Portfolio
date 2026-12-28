@@ -818,9 +818,7 @@ body.in-post .rail { display: none; }
   #home-view > .section { border-top: 0; padding-top: 2.2rem; padding-bottom: 3rem; }
   .section::before { display: none; }
   .hero-stage { transform: none !important; filter: none !important; }   /* the hero text recedes as you scroll; the brain layer stays cheap */
-  .curtain, .veil { display: none !important; }
-  .hero h1 .ch { animation-delay: calc(0.05s + var(--c) * 0.04s) !important; }
-  .hero-copy > .reveal { animation-delay: 0.12s !important; }
+  .veil { display: none !important; }
 
   /* home: the heading and a short intro, the brain behind them */
   .hero { padding: 0 1.2rem; min-height: calc(100svh - 54px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
@@ -926,3 +924,9 @@ html.intro-wait .curtain, html.intro-wait .curtain-mark, html.intro-wait .reveal
   .reveal-on .tl2-item.rv.in { transform: none !important; }
 }
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) { .reveal-on .tl2-item.rv { transform: none !important; } }
+
+/* phones: the landing animation plays as on desktop; the brain sits lower so there is clear space above it */
+@media (max-width: 960px) {
+  .curtain canvas { width: min(92vw, 420px); }
+  .hero-stage { top: 5.5rem !important; height: calc(100% - 5.5rem) !important; opacity: 0.4 !important; }
+}
