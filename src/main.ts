@@ -44,7 +44,8 @@ $("#year").textContent = String(new Date().getFullYear());
 $("#hero-year").textContent = String(new Date().getFullYear());
 $("#meta-loc").textContent = profile.location;
 mountAmbient($<HTMLCanvasElement>("#ambient"), prefersReducedMotion());
-mountSectionAmbient(prefersReducedMotion());
+const isPhone = matchMedia("(max-width: 960px)").matches;
+if (!isPhone) mountSectionAmbient(prefersReducedMotion());   // phones do not show the per-section particles (hidden by CSS), so skip the work
 renderAbout(profile);
 renderSkills(profile, projects.projects);
 renderProjects(projects);
@@ -190,11 +191,17 @@ function begin(): void {
   if (began) return;
   began = true;
   document.documentElement.classList.remove("intro-wait");
+  if (isPhone) {
+    // phones: no curtain and no 1.3 MB model before first paint; the 3D brain starts once the page is idle
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+    if (startBrain) { const go = startBrain; if (idle) idle(go, { timeout: 2500 }); else window.setTimeout(go, 1200); }
+    return;
+  }
   if (!prefersReducedMotion()) playIntro($<HTMLCanvasElement>("#intro-canvas"));
   if (startBrain) window.setTimeout(startBrain, prefersReducedMotion() ? 0 : 1700);   // the 3D brain assembles as the curtain lifts
 }
-if (prefersReducedMotion()) begin();
+if (prefersReducedMotion() || isPhone) begin();
 else {
   const ready = Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), fetchBrainData().catch(() => null)]);
-  void Promise.race([ready, new Promise((r) => window.setTimeout(r, 2200))]).then(begin);
+  void Promise.race([ready, new Promise((r) => window.setTimeout(r, 1500))]).then(begin);
 }
