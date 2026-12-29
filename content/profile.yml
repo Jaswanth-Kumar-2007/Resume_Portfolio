@@ -8,13 +8,13 @@ positioning: >-
   Artificial Intelligence at IIT Bhilai.
 location: Chhattisgarh, India
 github_user: Jaswanth-Kumar-2007
-site_url: https://kjk.runs-on.dev/   # set to your real deployed URL
-resume: ""   # your Google Drive share link (https://...). Empty hides every Resume button. Set it with the Update Profile workflow.
+site_url: https://kjk.runs-on.dev/ # set to your real deployed URL
+resume: "https://drive.google.com/file/d/1-NExy3QmuhvT3Arx8zopW5cPx4WjaDOH/view?usp=sharing" # your Google Drive share link (https://...). Empty hides every Resume button. Set it with the Update Profile workflow.
 links:
   github: https://github.com/Jaswanth-Kumar-2007
   linkedin: https://www.linkedin.com/in/jaswanth-kumar-kamireddi-86ba09373/
   instagram: https://www.instagram.com/kjk._.06/
-  email: jaswanthkumarkamireddi@gmail.com     # already published on the previous version of this site
+  email: jaswanthkumarkamireddi@gmail.com # already published on the previous version of this site
 
 about:
   tagline: Building with intent. Shipping what I learn.
@@ -44,8 +44,8 @@ about:
     - Mobile and voice interfaces
     - Developer tools
   goals: >-
-    Grow into an engineer who can own a product end to end: build a strong base in data structures, machine learning
-    and core computer science, and apply it in internships and real products.
+    Grow into an engineer who can own a product end to end: build a strong base in data structures, machine learning and
+    core computer science, and apply it in internships and real products.
 
 education:
   - id: iit-bhilai
@@ -78,7 +78,8 @@ achievements:
     medal: Silver Medalist
     rank: "2nd of 23 IITs"
     event: Adobe problem statement · Mid-Preparation
-    description: Secured 2nd rank among 23 IITs in the Inter IIT Tech Meet, competing in the Mid-Preparation problem statement by Adobe.
+    description: Secured 2nd rank among 23 IITs in the Inter IIT Tech Meet, competing in the Mid-Preparation problem
+      statement by Adobe.
     link: https://github.com/Jaswanth-Kumar-2007
 
 # Skills are what YOU work with. Plain names only: no levels, no percentages, no "used / learning" flags.
@@ -86,16 +87,16 @@ achievements:
 skills:
   - id: languages
     label: Languages
-    items: [Python, C++, JavaScript, TypeScript, Kotlin, "HTML and CSS"]
+    items: [ Python, C++, JavaScript, TypeScript, "HTML and CSS" ]
   - id: frontend
     label: Front end
-    items: [React, Vite]
+    items: [ React, Vite ]
   - id: backend
     label: Back end and data
-    items: ["Node.js", PostgreSQL, Prisma, Firebase]
+    items: [ "Node.js", PostgreSQL, Prisma, Firebase ]
   - id: ml
     label: Machine learning
-    items: ["ML fundamentals", "Data science"]
+    items: [ "ML fundamentals", "Data science" ]
   - id: tools
     label: Tools and deployment
-    items: ["Git and branching", GitHub, "GitHub Actions", Vercel]
+    items: [ "Git and branching", GitHub, "GitHub Actions", Vercel ]
